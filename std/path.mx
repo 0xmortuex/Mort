@@ -53,6 +53,26 @@ pub fn extension(path: []const u8) -> Option<[]const u8> {
     }
 }
 
+// The view of `basename(path)` with its extension (as `extension` would
+// report it) removed, matching Python's `os.path.splitext`'s basename-only
+// half and Rust's `Path::file_stem`. Only the last '.'-delimited suffix is
+// stripped (so "archive.tar.gz" becomes "archive.tar", not "archive"), and
+// a dotfile like ".bashrc" (which `extension` reports as having no
+// extension) is returned unchanged. The returned view borrows from `path`,
+// no allocation.
+pub fn stem(path: []const u8) -> []const u8 {
+    let name: []const u8 = basename(path);
+    match strings.rsplit_once(name, slice("." as *const u8, 1)) {
+        Option<SplitOnce>.Some(parts) => {
+            if parts.before.len == 0 {
+                return name;
+            }
+            return parts.before;
+        },
+        Option<SplitOnce>.None => { return name; },
+    }
+}
+
 // True if `path` starts with '/' (and is non-empty), matching Python's
 // `os.path.isabs` for POSIX-style paths. An empty `path` is not absolute.
 pub fn is_absolute(path: []const u8) -> bool {

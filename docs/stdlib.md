@@ -430,7 +430,11 @@ the view after the last `/`, or all of `path` if it has none (a trailing
 convention. `extension(path) -> Option<[]const u8>` returns the view
 after the last `.` in `basename(path)`, or `None` if there is no `.` or
 the `.` is the basename's first byte (so a dotfile like `.bashrc` has no
-extension), matching `os.path.splitext`. `basename`/`dirname`/`extension`
+extension), matching `os.path.splitext`. `stem(path) -> []const u8`
+returns `basename(path)` with that same extension removed (only the last
+`.`-delimited suffix, so `"archive.tar.gz"` becomes `"archive.tar"`, and a
+dotfile is returned unchanged), matching `os.path.splitext`'s basename
+half and Rust's `Path::file_stem`. `basename`/`dirname`/`extension`/`stem`
 all borrow views from `path`, no allocation. `is_absolute(path) -> bool`
 returns whether `path` is non-empty and starts with `/`, matching
 `os.path.isabs` for POSIX-style paths. `join(left, right) ->

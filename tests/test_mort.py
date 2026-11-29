@@ -12353,6 +12353,40 @@ fn main() -> i64 {
     assert result.stdout.strip().splitlines()[-1] == "11"
 
 
+def test_std_path_stem_strips_only_the_last_extension():
+    program = r'''import std.path;
+import std.strings;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    if strings.equal(path.stem(slice("archive.tar.gz" as *const u8, 14)), slice("archive.tar" as *const u8, 11)) { ok += 1; }
+    if strings.equal(path.stem(slice("a/b.txt" as *const u8, 7)), slice("b" as *const u8, 1)) { ok += 1; }
+    if strings.equal(path.stem(slice(".bashrc" as *const u8, 7)), slice(".bashrc" as *const u8, 7)) { ok += 1; }
+    if strings.equal(path.stem(slice("noext" as *const u8, 5)), slice("noext" as *const u8, 5)) { ok += 1; }
+    if strings.equal(path.stem(slice("a/b/" as *const u8, 4)), slice("" as *const u8, 0)) { ok += 1; }
+    if strings.equal(path.stem(slice("" as *const u8, 0)), slice("" as *const u8, 0)) { ok += 1; }
+
+    print(ok);
+    if ok == 6 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "pathstem.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "pathstem.exe" if os.name == "nt" else "pathstem")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "6"
+
+
 def test_std_path_is_absolute_checks_for_a_leading_slash():
     program = r'''import std.path;
 
