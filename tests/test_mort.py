@@ -5351,6 +5351,64 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_vec_is_sorted_checks_sortedness_by_the_comparator():
+    program = r'''import std.vec;
+
+fn less_i64(a: i64, b: i64) -> bool {
+    return a < b;
+}
+
+fn greater_i64(a: i64, b: i64) -> bool {
+    return a > b;
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let ascending: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&ascending);
+    vec.push(&ascending, 1);
+    vec.push(&ascending, 2);
+    vec.push(&ascending, 3);
+    if vec.is_sorted(&ascending, less_i64) && !vec.is_sorted(&ascending, greater_i64) { ok += 1; }
+
+    let unsorted: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&unsorted);
+    vec.push(&unsorted, 3);
+    vec.push(&unsorted, 1);
+    vec.push(&unsorted, 2);
+    if !vec.is_sorted(&unsorted, less_i64) { ok += 1; }
+
+    let empty: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty);
+    if vec.is_sorted(&empty, less_i64) { ok += 1; }
+
+    let single: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&single);
+    vec.push(&single, 42);
+    if vec.is_sorted(&single, less_i64) && vec.is_sorted(&single, greater_i64) { ok += 1; }
+
+    print(ok);
+    if ok == 4 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "vecissorted.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "vecissorted.exe" if os.name == "nt" else "vecissorted")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "4"
+
+
+@needs_cc
 def test_std_vec_min_by_and_max_by_find_the_extremes_by_a_comparator():
     program = r'''import std.vec;
 

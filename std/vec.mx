@@ -382,6 +382,14 @@ pub fn sort_by<T>(value: *Vec<T>, less_than: fn(T, T) -> bool) -> void {
     sort.sort(as_slice(value), less_than);
 }
 
+// True if `value` is ordered according to `less_than` (no element strictly
+// less than its predecessor), true for an empty or single-element Vec. A
+// thin wrapper over sort.is_sorted(as_const_slice(value), less_than), the
+// one-line counterpart to calling sort.is_sorted on a manually-built slice.
+pub fn is_sorted<T>(value: *Vec<T>, less_than: fn(T, T) -> bool) -> bool {
+    return sort.is_sorted(as_const_slice(value), less_than);
+}
+
 pub fn as_slice<T>(value: *Vec<T>) -> []T {
     return slice((*value).data, (*value).length);
 }

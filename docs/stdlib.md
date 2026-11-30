@@ -790,7 +790,12 @@ field of a struct);
 `less_than` comparator (same stability/complexity as `std.sort.sort`:
 stable, O(n) best case, O(n^2) average/worst case, no extra allocation) —
 the one-line counterpart to calling `std.sort.sort` on a manually-built
-slice, for an element type that doesn't support `<` directly; `first(vec)` /
+slice, for an element type that doesn't support `<` directly;
+`is_sorted(vec, less_than)` is a thin wrapper over `std.sort.is_sorted` run
+over `as_const_slice(vec)`, reporting whether the vector is already ordered
+by `less_than` (`true` for an empty or single-element vector) — the
+one-line counterpart to calling `std.sort.is_sorted` on a manually-built
+slice; `first(vec)` /
 `last(vec)` are thin wrappers over `get(vec, 0)`
 / `get(vec, length - 1)` that return `Option<T>` (`None` for an empty
 vector), sharing `get`'s aliasing-copy caveat for resource elements;
