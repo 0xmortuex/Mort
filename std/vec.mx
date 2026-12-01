@@ -390,6 +390,17 @@ pub fn is_sorted<T>(value: *Vec<T>, less_than: fn(T, T) -> bool) -> bool {
     return sort.is_sorted(as_const_slice(value), less_than);
 }
 
+// Index of `needle` in `value` via binary search, or None if not present.
+// A thin wrapper over algorithm.binary_search(as_const_slice(value), needle),
+// the one-line counterpart to calling algorithm.binary_search on a
+// manually-built slice. The caller is responsible for `value` already
+// being sorted (by `<`); which index is returned is unspecified when
+// `value` contains duplicate elements, same caveat as the underlying
+// `std.algorithm` function.
+pub fn binary_search<T>(value: *Vec<T>, needle: T) -> Option<u64> {
+    return algorithm.binary_search(as_const_slice(value), needle);
+}
+
 pub fn as_slice<T>(value: *Vec<T>) -> []T {
     return slice((*value).data, (*value).length);
 }

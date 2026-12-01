@@ -795,7 +795,13 @@ slice, for an element type that doesn't support `<` directly;
 over `as_const_slice(vec)`, reporting whether the vector is already ordered
 by `less_than` (`true` for an empty or single-element vector) — the
 one-line counterpart to calling `std.sort.is_sorted` on a manually-built
-slice; `first(vec)` /
+slice; `binary_search(vec, needle)` is a thin wrapper over
+`std.algorithm.binary_search` run over `as_const_slice(vec)`, returning the
+index of `needle` as `Option<u64>` (`None` if not present) by binary search
+in O(log n) — the caller is responsible for `vec` already being sorted by
+`<`, and which index is returned is unspecified when `vec` contains
+duplicate elements, same caveats as the underlying `std.algorithm`
+function; `first(vec)` /
 `last(vec)` are thin wrappers over `get(vec, 0)`
 / `get(vec, length - 1)` that return `Option<T>` (`None` for an empty
 vector), sharing `get`'s aliasing-copy caveat for resource elements;

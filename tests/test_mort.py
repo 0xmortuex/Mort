@@ -5351,6 +5351,61 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_vec_binary_search_finds_a_needle_in_a_sorted_vec():
+    program = r'''import std.vec;
+import std.option;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let values: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&values);
+    vec.push(&values, 1);
+    vec.push(&values, 3);
+    vec.push(&values, 5);
+    vec.push(&values, 7);
+    vec.push(&values, 9);
+    vec.push(&values, 11);
+    vec.push(&values, 13);
+
+    if option.unwrap_or(vec.binary_search(&values, 1), 999 as u64) == 0 { ok += 1; }
+    if option.unwrap_or(vec.binary_search(&values, 7), 999 as u64) == 3 { ok += 1; }
+    if option.unwrap_or(vec.binary_search(&values, 13), 999 as u64) == 6 { ok += 1; }
+    if option.is_none(vec.binary_search(&values, 0)) { ok += 1; }
+    if option.is_none(vec.binary_search(&values, 100)) { ok += 1; }
+    if option.is_none(vec.binary_search(&values, 8)) { ok += 1; }
+
+    let empty: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty);
+    if option.is_none(vec.binary_search(&empty, 5)) { ok += 1; }
+
+    let single: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&single);
+    vec.push(&single, 42);
+    if option.unwrap_or(vec.binary_search(&single, 42), 999 as u64) == 0 { ok += 1; }
+    if option.is_none(vec.binary_search(&single, 1)) { ok += 1; }
+
+    print(ok);
+    if ok == 9 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "vecbinarysearch.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "vecbinarysearch.exe" if os.name == "nt" else "vecbinarysearch")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "9"
+
+
+@needs_cc
 def test_std_vec_is_sorted_checks_sortedness_by_the_comparator():
     program = r'''import std.vec;
 
