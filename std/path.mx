@@ -7,6 +7,7 @@ module std.path;
 
 import std.owned_string;
 import std.strings;
+import std.vec;
 
 // The view of `path` after its last '/', or the whole of `path` if it has
 // none. Mirrors Python's `os.path.basename`/Rust's `Path::file_name`
@@ -77,6 +78,24 @@ pub fn stem(path: []const u8) -> []const u8 {
 // `os.path.isabs` for POSIX-style paths. An empty `path` is not absolute.
 pub fn is_absolute(path: []const u8) -> bool {
     return path.len > 0 && path[0] == 47;
+}
+
+fn is_non_empty_segment(segment: []const u8) -> bool {
+    return segment.len > 0;
+}
+
+// Splits `path` into its '/'-delimited segments, dropping any empty
+// segments a leading, trailing, or doubled '/' would otherwise produce —
+// mirroring Rust's `Path::components` (modulo root/prefix markers, which
+// this does not special-case) and Python's
+// `PurePosixPath(...).parts` in spirit. `components("a/b/c")` is
+// `["a", "b", "c"]`; `components("/a//b/")` is also `["a", "b"]`; an empty
+// `path` yields an empty Vec. Each element is a view borrowed from `path`,
+// no allocation beyond the `Vec` itself.
+pub fn components(path: []const u8) -> Vec<[]const u8> {
+    let result: Vec<[]const u8> = strings.split(path, slice("/" as *const u8, 1));
+    vec.retain(&result, is_non_empty_segment);
+    return move result;
 }
 
 // Joins `left` and `right` with exactly one '/' between them, unless one

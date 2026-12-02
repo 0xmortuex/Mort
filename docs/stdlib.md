@@ -442,6 +442,12 @@ std.owned_string.String` concatenates `left` and `right` with exactly one
 `/` between them, unless one side already supplies it (a trailing `/` on
 `left` or a leading `/` on `right`); the result is a freshly allocated
 owned buffer the caller must pass to `std.owned_string.destroy`.
+`components(path) -> std.vec.Vec<[]const u8>` splits `path` into its
+`/`-delimited segments, dropping any empty segments a leading, trailing,
+or doubled `/` would otherwise produce (so `components("/a//b/")` is
+`["a", "b"]`), mirroring Rust's `Path::components` and Python's
+`PurePosixPath(...).parts` in spirit; each element is a view borrowed
+from `path`, and the `Vec` itself is the only allocation.
 
 <a id="std-process"></a>
 ## `std.process`

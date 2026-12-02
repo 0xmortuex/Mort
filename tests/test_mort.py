@@ -12531,6 +12531,75 @@ fn main() -> i64 {
     assert result.stdout.strip().splitlines()[-1] == "4"
 
 
+def test_std_path_components_splits_into_segments_dropping_empties():
+    program = r'''import std.path;
+import std.strings;
+import std.vec;
+import std.option;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let simple = path.components(slice("a/b/c" as *const u8, 5));
+    if simple.length == 3 { ok += 1; }
+    match vec.get(&simple, 0) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("a" as *const u8, 1)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+    match vec.get(&simple, 1) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("b" as *const u8, 1)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+    match vec.get(&simple, 2) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("c" as *const u8, 1)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+
+    // Leading, trailing, and doubled '/' produce no empty segments.
+    let messy = path.components(slice("/a//b/" as *const u8, 6));
+    if messy.length == 2 { ok += 1; }
+    match vec.get(&messy, 0) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("a" as *const u8, 1)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+    match vec.get(&messy, 1) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("b" as *const u8, 1)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+
+    let empty = path.components(slice("" as *const u8, 0));
+    if empty.length == 0 { ok += 1; }
+
+    let root_only = path.components(slice("/" as *const u8, 1));
+    if root_only.length == 0 { ok += 1; }
+
+    let no_sep = path.components(slice("onlyname" as *const u8, 8));
+    if no_sep.length == 1 { ok += 1; }
+    match vec.get(&no_sep, 0) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("onlyname" as *const u8, 8)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+
+    print(ok);
+    if ok == 11 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "pathcomponents.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "pathcomponents.exe" if os.name == "nt" else "pathcomponents")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "11"
+
+
 def test_docs_stdlib_module_index_stays_in_sync_with_module_headings():
     text = Path(ROOT, "docs", "stdlib.md").read_text(encoding="utf-8")
 
