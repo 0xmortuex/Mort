@@ -448,6 +448,16 @@ or doubled `/` would otherwise produce (so `components("/a//b/")` is
 `["a", "b"]`), mirroring Rust's `Path::components` and Python's
 `PurePosixPath(...).parts` in spirit; each element is a view borrowed
 from `path`, and the `Vec` itself is the only allocation.
+`with_extension(path, new_extension) -> std.owned_string.String` returns
+`path` with its extension (as `extension`/`stem` would report it)
+replaced by `new_extension`: the directory prefix is kept unchanged and
+only the basename's last `.`-delimited suffix is replaced, so
+`"archive.tar.gz"` with `"bz2"` becomes `"archive.tar.bz2"`; a dotfile
+like `.bashrc` (which has no extension to replace) gets `new_extension`
+appended instead, and an empty `new_extension` removes the extension
+entirely with no trailing `.`, mirroring Rust's
+`Path::with_extension("")`; the result is a freshly allocated owned
+buffer the caller must pass to `std.owned_string.destroy`.
 
 <a id="std-process"></a>
 ## `std.process`

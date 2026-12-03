@@ -12600,6 +12600,48 @@ fn main() -> i64 {
     assert result.stdout.strip().splitlines()[-1] == "11"
 
 
+def test_std_path_with_extension_replaces_only_the_last_extension():
+    program = r'''import std.path;
+import std.strings;
+import std.owned_string;
+
+fn check(result: String, expected: []const u8) -> bool {
+    let ok: bool = strings.equal(owned_string.view(&result), expected);
+    owned_string.destroy(&result);
+    return ok;
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    if check(path.with_extension(slice("a/b.txt" as *const u8, 7), slice("json" as *const u8, 4)), slice("a/b.json" as *const u8, 8)) { ok += 1; }
+    if check(path.with_extension(slice("archive.tar.gz" as *const u8, 14), slice("bz2" as *const u8, 3)), slice("archive.tar.bz2" as *const u8, 15)) { ok += 1; }
+    if check(path.with_extension(slice("noext" as *const u8, 5), slice("txt" as *const u8, 3)), slice("noext.txt" as *const u8, 9)) { ok += 1; }
+    if check(path.with_extension(slice(".bashrc" as *const u8, 7), slice("txt" as *const u8, 3)), slice(".bashrc.txt" as *const u8, 11)) { ok += 1; }
+    if check(path.with_extension(slice("a/b.txt" as *const u8, 7), slice("" as *const u8, 0)), slice("a/b" as *const u8, 3)) { ok += 1; }
+    if check(path.with_extension(slice("/a" as *const u8, 2), slice("txt" as *const u8, 3)), slice("/a.txt" as *const u8, 6)) { ok += 1; }
+    if check(path.with_extension(slice("" as *const u8, 0), slice("txt" as *const u8, 3)), slice(".txt" as *const u8, 4)) { ok += 1; }
+
+    print(ok);
+    if ok == 7 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "pathwithext.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "pathwithext.exe" if os.name == "nt" else "pathwithext")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "7"
+
+
 def test_docs_stdlib_module_index_stays_in_sync_with_module_headings():
     text = Path(ROOT, "docs", "stdlib.md").read_text(encoding="utf-8")
 

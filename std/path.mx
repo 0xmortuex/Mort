@@ -74,6 +74,30 @@ pub fn stem(path: []const u8) -> []const u8 {
     }
 }
 
+// Returns an owned copy of `path` with its extension (as `extension`/
+// `stem` would report it) replaced by `new_extension`. The directory
+// prefix (everything up to and including the last '/', if any) is kept
+// unchanged, and only the basename's last '.'-delimited suffix is
+// replaced — so "archive.tar.gz" with "bz2" becomes "archive.tar.bz2",
+// matching `stem`'s "last extension only" convention. A dotfile like
+// ".bashrc" (which `extension` reports as having no extension) gets
+// `new_extension` appended rather than replacing anything, becoming
+// ".bashrc.txt". An empty `new_extension` removes the extension entirely
+// (no trailing '.' is left behind), mirroring Rust's
+// `Path::with_extension("")`. The result is a freshly allocated owned
+// buffer; the caller must call `std.owned_string.destroy` on it.
+pub fn with_extension(path: []const u8, new_extension: []const u8) -> String {
+    let name: []const u8 = basename(path);
+    let prefix_len: u64 = path.len - name.len;
+    let result: String = owned_string.from_slice(slice(path.data, prefix_len));
+    owned_string.append(&result, stem(path));
+    if new_extension.len > 0 {
+        owned_string.append(&result, slice("." as *const u8, 1));
+        owned_string.append(&result, new_extension);
+    }
+    return move result;
+}
+
 // True if `path` starts with '/' (and is non-empty), matching Python's
 // `os.path.isabs` for POSIX-style paths. An empty `path` is not absolute.
 pub fn is_absolute(path: []const u8) -> bool {
