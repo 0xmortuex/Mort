@@ -5669,6 +5669,87 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_vec_chunks_splits_a_slice_into_fixed_size_views():
+    program = r'''import std.vec;
+import std.option;
+import std.strings;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let values: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&values);
+    for index: i64 in 0..6 { vec.push(&values, index + 1); }
+    // values: [1, 2, 3, 4, 5, 6]
+
+    let even: Vec<[]const i64> = vec.chunks(vec.as_const_slice(&values), 2);
+    defer vec.destroy(&even);
+    if even.length == 3 { ok += 1; }
+    match vec.get(&even, 0) {
+        Option<[]const i64>.Some(part) => { if part.len == 2 && part[0] == 1 && part[1] == 2 { ok += 1; } },
+        Option<[]const i64>.None => {},
+    }
+    match vec.get(&even, 2) {
+        Option<[]const i64>.Some(part) => { if part.len == 2 && part[0] == 5 && part[1] == 6 { ok += 1; } },
+        Option<[]const i64>.None => {},
+    }
+
+    // A size that doesn't evenly divide the length leaves a shorter last chunk.
+    let uneven: Vec<[]const i64> = vec.chunks(vec.as_const_slice(&values), 4);
+    defer vec.destroy(&uneven);
+    if uneven.length == 2 { ok += 1; }
+    match vec.get(&uneven, 1) {
+        Option<[]const i64>.Some(part) => { if part.len == 2 && part[0] == 5 && part[1] == 6 { ok += 1; } },
+        Option<[]const i64>.None => {},
+    }
+
+    // A size at or above the length yields exactly one chunk, the whole slice.
+    let one_chunk: Vec<[]const i64> = vec.chunks(vec.as_const_slice(&values), 100);
+    defer vec.destroy(&one_chunk);
+    if one_chunk.length == 1 { ok += 1; }
+
+    // size == 0 is defined to yield an empty Vec, not loop forever.
+    let zero_size: Vec<[]const i64> = vec.chunks(vec.as_const_slice(&values), 0);
+    defer vec.destroy(&zero_size);
+    if zero_size.length == 0 { ok += 1; }
+
+    // An empty input slice yields an empty Vec.
+    let empty: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty);
+    let empty_chunks: Vec<[]const i64> = vec.chunks(vec.as_const_slice(&empty), 3);
+    defer vec.destroy(&empty_chunks);
+    if empty_chunks.length == 0 { ok += 1; }
+
+    // Works for a non-integer element type too (chunking a []const u8 text).
+    let text_chunks: Vec<[]const u8> = vec.chunks(slice("abcde" as *const u8, 5), 2);
+    defer vec.destroy(&text_chunks);
+    if text_chunks.length == 3 { ok += 1; }
+    match vec.get(&text_chunks, 2) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("e" as *const u8, 1)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+
+    print(ok);
+    if ok == 10 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "vecchunks.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "vecchunks.exe" if os.name == "nt" else "vecchunks")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "10"
+
+
+@needs_cc
 def test_std_vec_first_and_last_peek_the_ends():
     program = r'''import std.vec;
 

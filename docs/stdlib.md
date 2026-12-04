@@ -874,7 +874,14 @@ resource element type (the source slice's elements are duplicated into
 holding a copy of every element, in order, built from `with_capacity` +
 `extend` — like `extend`, it is **not** safe for a resource element type
 (elements are copied, not moved, so a resource `T` would end up aliased
-between the original and the copy); `destroy` frees the
+between the original and the copy); `chunks(values, size)` splits a bare
+`[]const T` slice (e.g. `as_const_slice(vec)`) into consecutive,
+non-overlapping views of at most `size` elements each, matching Rust's
+`slice::chunks` — the last chunk is shorter than `size` only when the
+slice's length isn't a multiple of it, each returned view borrows from
+`values` with no element copies, and `size == 0` returns an empty `Vec`
+rather than looping forever (an empty input slice also yields an empty
+`Vec`); `destroy` frees the
 backing array only — it does
 **not** drop resource elements still in the vector, so a `Vec` of resources
 must be drained (e.g. by repeated `pop`/`remove`) before `destroy`.

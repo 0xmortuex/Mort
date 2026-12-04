@@ -450,6 +450,35 @@ pub fn clone<T>(value: *Vec<T>) -> Vec<T> {
     return move result;
 }
 
+// Splits `values` into consecutive, non-overlapping views of at most
+// `size` elements each — the last chunk is shorter than `size` only when
+// `values.len` isn't a multiple of it, matching Rust's `slice::chunks`.
+// Operates on a bare slice rather than a `*Vec<T>` (like `slice_reverse`
+// above), since the input is only ever read, not mutated; a caller
+// chunking a `Vec<T>` passes `as_const_slice(value)`. Each returned view
+// borrows from `values`, no element copies. `size == 0` returns an empty
+// `Vec` rather than looping forever, since there's no well-defined
+// nonzero-length chunk to produce; an empty `values` also yields an empty
+// `Vec`.
+pub fn chunks<T>(values: []const T, size: u64) -> Vec<[]const T> {
+    let result: Vec<[]const T> = new<[]const T>();
+    if size == 0 {
+        return move result;
+    }
+    let start: u64 = 0;
+    while start < values.len {
+        let remaining = values.len - start;
+        let length = remaining;
+        if length > size {
+            length = size;
+        }
+        let base = (values.data as u64) + start * sizeof<T>();
+        push(&result, slice(base as *const T, length));
+        start += length;
+    }
+    return move result;
+}
+
 pub fn destroy<T>(value: *Vec<T>) -> void {
     free((*value).data);
     (*value).data = 0 as *T;
