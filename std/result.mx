@@ -40,6 +40,19 @@ pub fn is_ok_and<Value, Error>(value: Result<Value, Error>, predicate: fn(*Value
     }
 }
 
+// Consumes `value`; the error-side counterpart to `is_ok_and`. Applies
+// `predicate` to a reference to the `Err` payload (via `&payload`, not by
+// moving it in) and returns its result, or `false` if `value` is `Ok`
+// (never calling `predicate`; the `Ok` payload is dropped automatically for
+// a resource `Value`). Rust's `Result::is_err_and`. See `is_ok`'s
+// resource-drop note for `value`'s consuming semantics.
+pub fn is_err_and<Value, Error>(value: Result<Value, Error>, predicate: fn(*Error) -> bool) -> bool {
+    match move value {
+        Result<Value, Error>.Ok(payload) => { return false; }
+        Result<Value, Error>.Err(payload) => { return predicate(&payload); }
+    }
+}
+
 // Consumes both `value` and `default`; returns the `Ok` payload, or
 // `default` if `value` is `Err`. For a resource `Value`/`Error`, whichever
 // of the two is not returned is dropped automatically.

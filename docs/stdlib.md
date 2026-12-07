@@ -486,14 +486,19 @@ randomness, use `std.crypto` instead.
 ## `std.result`
 
 Defines the `Result<Value, Error>` enum (`Ok(Value)` / `Err(Error)`) used
-for fallible operations, plus thirteen helpers mirroring `std.option`'s:
+for fallible operations, plus fourteen helpers mirroring `std.option`'s:
 `is_ok(value)` / `is_err(value)` (bool predicates),
 `is_ok_and(value, predicate)` (a non-consuming-of-the-payload predicate
 check, mirroring `std.option.is_some_and`: applies a plain top-level
 function `predicate: fn(*Value) -> bool` to a *reference* to the `Ok`
 payload and returns its result, or `false` if `value` is `Err`, never
 calling `predicate` — the `Err` payload is dropped automatically),
-`unwrap_or(value, default)` (the `Ok` payload, or `default` if `Err`),
+`is_err_and(value, predicate)` (the error-side counterpart to
+`is_ok_and`: applies `predicate: fn(*Error) -> bool` to a *reference* to
+the `Err` payload and returns its result, or `false` if `value` is `Ok`,
+never calling `predicate` — the `Ok` payload is dropped automatically;
+Rust's `Result::is_err_and`), `unwrap_or(value, default)` (the `Ok`
+payload, or `default` if `Err`),
 `unwrap_or_else(value, f)` (the lazy counterpart to `unwrap_or`: the `Ok`
 payload, or the result of calling `f(error)` if `value` is `Err` — unlike
 `std.option`'s `unwrap_or_else`, `f: fn(Error) -> Value` receives the `Err`
@@ -528,17 +533,18 @@ without calling `f`), and `ok(value)` (converts to `std.option.Option`: an
 `Ok` payload becomes `Some`, an `Err` payload is dropped and the result is
 `None` — the inverse of `std.option.ok_or`), and `err(value)` (the
 error-side counterpart to `ok`: an `Err` payload becomes `Some(error)`, an
-`Ok` payload is dropped and the result is `None`). All thirteen consume
+`Ok` payload is dropped and the result is `None`). All fourteen consume
 `value` via `match move`, since Mort enums expose no tag-only inspection
 without a match; for a resource `Value`/`Error`, the payload not returned
 is dropped automatically — except `unwrap_or_else`'s `Err` payload and
 `or_else`'s `Err` payload, which are instead moved into `f` and are `f`'s
-responsibility to consume or drop. `is_ok_and` is the one exception to
-"consuming the payload itself": like `std.option.is_some_and`, its
-`predicate` takes a *reference* (`*Value`), not the payload by value, so it
-only inspects before the payload drops rather than transforming it.
+responsibility to consume or drop. `is_ok_and` and `is_err_and` are the
+exceptions to "consuming the payload itself": like `std.option.is_some_and`,
+their `predicate` takes a *reference* (`*Value`/`*Error`), not the payload
+by value, so it only inspects before the payload drops rather than
+transforming it.
 
-A thirteenth helper, `replace(value: *Result<Value, Error>, new_value:
+A fifteenth helper, `replace(value: *Result<Value, Error>, new_value:
 Result<Value, Error>) -> Result<Value, Error>`, reads and writes through a
 pointer instead: it moves `new_value` into `*value` and returns whatever
 was there before, so it works on a `Result` stored in a struct field or a

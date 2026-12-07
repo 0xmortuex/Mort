@@ -6592,6 +6592,45 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_result_is_err_and_checks_the_err_payload():
+    # is_err_and is the error-side counterpart to is_ok_and: consumes
+    # `value` via `match move` but calls `predicate` on a *reference* to
+    # the Err payload (`&payload`, not moved in). The Ok side must never
+    # call the predicate.
+    program = r'''import std.result;
+
+fn is_negative(x: *i64) -> bool {
+    return (*x) < 0;
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    if result.is_err_and(Result<i64, i64>.Err(-5), is_negative) { ok += 1; }
+    if !result.is_err_and(Result<i64, i64>.Err(5), is_negative) { ok += 1; }
+    if !result.is_err_and(Result<i64, i64>.Ok(-5), is_negative) { ok += 1; }
+
+    print(ok);
+    if ok == 3 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "iserrand.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "iserrand.exe" if os.name == "nt" else "iserrand")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "3"
+
+
+@needs_cc
 def test_std_result_is_ok_is_err_and_unwrap_or():
     # Mirrors test_std_option_is_some_is_none_and_unwrap_or: is_ok/is_err/
     # unwrap_or all consume `value` via `match move` (see std/result.mx's
