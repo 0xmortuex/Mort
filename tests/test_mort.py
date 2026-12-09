@@ -6592,6 +6592,45 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_option_is_none_or_checks_the_some_payload_or_defaults_true():
+    # is_none_or is is_some_and's inverted-default counterpart: consumes
+    # `value` via `match move` and calls `predicate` on a *reference* to the
+    # Some payload (`&payload`, not moved in), but returns `true` -- not
+    # `false` -- on the None side, where `predicate` must never be called.
+    program = r'''import std.option;
+
+fn is_even(x: *i64) -> bool {
+    return (*x) % 2 == 0;
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    if option.is_none_or(Option<i64>.Some(4), is_even) { ok += 1; }
+    if !option.is_none_or(Option<i64>.Some(3), is_even) { ok += 1; }
+    if option.is_none_or(Option<i64>.None, is_even) { ok += 1; }
+
+    print(ok);
+    if ok == 3 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "isnoneor.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "isnoneor.exe" if os.name == "nt" else "isnoneor")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "3"
+
+
+@needs_cc
 def test_std_result_is_err_and_checks_the_err_payload():
     # is_err_and is the error-side counterpart to is_ok_and: consumes
     # `value` via `match move` but calls `predicate` on a *reference* to

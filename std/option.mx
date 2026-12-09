@@ -51,6 +51,21 @@ pub fn is_some_and<T>(value: Option<T>, predicate: fn(*T) -> bool) -> bool {
     }
 }
 
+// Consumes `value`; `true` if `value` is `None`, or the result of applying
+// `predicate` to a reference to the `Some` payload (via `&payload`, not by
+// moving it in) otherwise. Rust's `Option::is_none_or`: the inverted-default
+// counterpart to `is_some_and` (which returns `false`, not `true`, on the
+// side that doesn't call `predicate`). Built the same by-reference way, so
+// the payload can be dropped automatically afterward instead of being
+// returned. See `is_some`'s resource-drop note for `value`'s consuming
+// semantics.
+pub fn is_none_or<T>(value: Option<T>, predicate: fn(*T) -> bool) -> bool {
+    match move value {
+        Option<T>.Some(payload) => { return predicate(&payload); }
+        Option<T>.None => { return true; }
+    }
+}
+
 // Consumes `value`; returns the `Some` payload, or the result of calling
 // `f()` if `value` is `None`. The lazy counterpart to `unwrap_or`: `f` is
 // only called when `value` is `None`, so use this instead of `unwrap_or`

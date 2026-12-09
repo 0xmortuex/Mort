@@ -319,7 +319,7 @@ called exactly once per value.
 ## `std.option`
 
 Defines the `Option<T>` enum (`Some(T)` / `None`) used throughout the
-standard library for values that may be absent, plus twelve value-consuming
+standard library for values that may be absent, plus thirteen value-consuming
 helpers and two pointer-based mutators:
 `is_some(value)` / `is_none(value)` (bool predicates on the active variant),
 `is_some_and(value, predicate)` (a non-consuming-of-the-payload predicate
@@ -327,6 +327,10 @@ check — unlike `is_some`/`is_none`, which only look at the tag, this applies
 a plain top-level function `predicate: fn(*T) -> bool` to a *reference* to
 the `Some` payload and returns its result, or `false` if `value` is `None`,
 never calling `predicate`; mirrors Rust's `Option::is_some_and`),
+`is_none_or(value, predicate)` (the inverted-default counterpart to
+`is_some_and`: the same by-reference `predicate` check on a `Some` payload,
+but `true` — not `false` — if `value` is `None`, without ever calling
+`predicate`; mirrors Rust's `Option::is_none_or`),
 `unwrap_or(value, default)` (the `Some` payload, or `default` if
 `value` is `None`), `unwrap_or_else(value, f)` (the lazy counterpart to
 `unwrap_or`: the `Some` payload, or the result of calling a plain
@@ -360,12 +364,12 @@ no arguments like `unwrap_or_else`'s does), and `or(value, other)` (the
 eager counterpart to `or_else`: passes `value` through unchanged as `Some`
 if it is `Some` — dropping `other` unused — or returns `other` directly if
 `value` is `None`; useful when the fallback doesn't need to be computed
-lazily, so there's no `f` to write). All twelve take `value` by value
+lazily, so there's no `f` to write). All thirteen take `value` by value
 via `match move`, so they consume it; for a non-resource `T` (the common
 case) that costs nothing extra, since a non-resource `move` is just a copy
 and the original binding stays usable. For a resource `T`, the payload not
-returned (a matched `Some` for `is_some`/`is_none`, `is_some_and`'s payload
-once `predicate` has inspected it, the unused side of
+returned (a matched `Some` for `is_some`/`is_none`, `is_some_and`'s and
+`is_none_or`'s payload once `predicate` has inspected it, the unused side of
 `unwrap_or`, `unwrap_or_else`'s payload once `f`'s call returns it or is
 dropped inside `f`, `map`'s/`and_then`'s payload once `f` has consumed and
 returned from it, `and`'s discarded `Some` payload or its unused `other`
@@ -375,12 +379,13 @@ payload once `f`'s call returns it when `value` is `None`, or `or`'s unused
 `other` when `value` is `Some`) is destroyed
 automatically — safe, but means these are consuming operations, not
 read-only inspection.
-`is_some_and` and `filter` are the two exceptions to "consuming": unlike
-`map`/`and_then`'s `f`, which take the payload by value (so it must be
-moved in and can't be used again), their `predicate` takes a
+`is_some_and`, `is_none_or`, and `filter` are the exceptions to "consuming":
+unlike `map`/`and_then`'s `f`, which take the payload by value (so it must
+be moved in and can't be used again), their `predicate` takes a
 *reference* (`*T`) so the payload can be inspected without being moved in —
 `filter` then still moves it back out into the returned `Some`, while
-`is_some_and` just returns `predicate`'s bool and lets the payload drop.
+`is_some_and`/`is_none_or` just return `predicate`'s bool and let the
+payload drop.
 
 `take(value: *Option<T>)` and `replace(value: *Option<T>, new_value: T)` are
 different from the eleven above: they read and write through a pointer
