@@ -319,7 +319,7 @@ called exactly once per value.
 ## `std.option`
 
 Defines the `Option<T>` enum (`Some(T)` / `None`) used throughout the
-standard library for values that may be absent, plus thirteen value-consuming
+standard library for values that may be absent, plus fourteen value-consuming
 helpers and two pointer-based mutators:
 `is_some(value)` / `is_none(value)` (bool predicates on the active variant),
 `is_some_and(value, predicate)` (a non-consuming-of-the-payload predicate
@@ -348,6 +348,11 @@ to `and_then`: returns `other` unchanged if `value` is `Some` — `value`'s
 own payload is discarded, only its tag matters — or returns `Option<U>.None`
 if `value` is `None`, dropping `other` unused; useful when the next step
 doesn't depend on `value`'s payload at all, so there's no `f` to write),
+`zip(value, other)` (combines two `Option`s into one `Option` of a pair:
+`Some((a, b))` only when *both* are `Some`, keeping both payloads — unlike
+`and`, which also requires both `Some` but discards `value`'s payload and
+keeps only `other`'s — or `None` if either is `None`, dropping whichever
+payload the other side holds unused; mirrors Rust's `Option::zip`),
 `filter(value, predicate)` (keeps `value`
 unchanged as `Some` if a plain top-level function `predicate: fn(*T) ->
 bool` is true for a reference to the payload, or turns it into `None`,
@@ -364,7 +369,7 @@ no arguments like `unwrap_or_else`'s does), and `or(value, other)` (the
 eager counterpart to `or_else`: passes `value` through unchanged as `Some`
 if it is `Some` — dropping `other` unused — or returns `other` directly if
 `value` is `None`; useful when the fallback doesn't need to be computed
-lazily, so there's no `f` to write). All thirteen take `value` by value
+lazily, so there's no `f` to write). All fourteen take `value` by value
 via `match move`, so they consume it; for a non-resource `T` (the common
 case) that costs nothing extra, since a non-resource `move` is just a copy
 and the original binding stays usable. For a resource `T`, the payload not
@@ -373,8 +378,9 @@ returned (a matched `Some` for `is_some`/`is_none`, `is_some_and`'s and
 `unwrap_or`, `unwrap_or_else`'s payload once `f`'s call returns it or is
 dropped inside `f`, `map`'s/`and_then`'s payload once `f` has consumed and
 returned from it, `and`'s discarded `Some` payload or its unused `other`
-when `value` is `None`, `filter`'s payload when `predicate` is false,
-`ok_or`'s unused `error` argument when `value` is `Some`, `or_else`'s
+when `value` is `None`, `zip`'s unused `other`/`value` payload on whichever
+side is `None` (both, if both are), `filter`'s payload when `predicate` is
+false, `ok_or`'s unused `error` argument when `value` is `Some`, `or_else`'s
 payload once `f`'s call returns it when `value` is `None`, or `or`'s unused
 `other` when `value` is `Some`) is destroyed
 automatically — safe, but means these are consuming operations, not

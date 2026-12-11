@@ -7396,6 +7396,81 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_option_zip_pairs_both_somes_or_drops_the_other_side():
+    # zip combines two Options into one Option of a pair: Some((a, b)) only
+    # when both are Some, keeping both payloads (unlike `and`, which also
+    # requires both Some but discards `value`'s payload and keeps only
+    # `other`'s). Either side being None drops whichever payload the other
+    # side holds, automatically for a resource type. Checked with resource
+    # Res payloads: both-Some pairs the ids into a tuple that is destroyed
+    # (both elements) when it goes out of scope unused, and each
+    # one-side-None case drops the Some side's payload exactly once.
+    program = r'''import std.option;
+
+resource struct Res { id: i64 }
+fn destroy(r: *Res) -> void { print((*r).id); }
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let zipped = option.zip(Option<i64>.Some(3), Option<bool>.Some(true));
+    match move zipped {
+        Option<(i64, bool)>.Some(pair) => { if pair.0 == 3 && pair.1 { ok += 1; } },
+        Option<(i64, bool)>.None => {},
+    }
+
+    if option.is_none(option.zip(Option<i64>.None, Option<bool>.Some(true))) { ok += 1; }
+    if option.is_none(option.zip(Option<i64>.Some(3), Option<bool>.None)) { ok += 1; }
+    if option.is_none(option.zip(Option<i64>.None, Option<bool>.None)) { ok += 1; }
+
+    let a: Option<Res> = Option<Res>.Some(Res { id: 11 });
+    let b: Option<Res> = Option<Res>.Some(Res { id: 22 });
+    let zipped_ab = option.zip(move a, move b);
+    match move zipped_ab {
+        Option<(Res, Res)>.Some(pair) => { ok += 1; },
+        Option<(Res, Res)>.None => {},
+    }
+
+    let none_a: Option<Res> = Option<Res>.None;
+    let some_b: Option<Res> = Option<Res>.Some(Res { id: 33 });
+    let zipped_nb = option.zip(move none_a, move some_b);
+    match move zipped_nb {
+        Option<(Res, Res)>.Some(pair) => {},
+        Option<(Res, Res)>.None => { ok += 1; },
+    }
+
+    let some_c: Option<Res> = Option<Res>.Some(Res { id: 44 });
+    let none_d: Option<Res> = Option<Res>.None;
+    let zipped_cn = option.zip(move some_c, move none_d);
+    match move zipped_cn {
+        Option<(Res, Res)>.Some(pair) => {},
+        Option<(Res, Res)>.None => { ok += 1; },
+    }
+
+    print(ok);
+    if ok == 7 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "optionzip.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "optionzip.exe" if os.name == "nt" else "optionzip")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    # "22", "11" (reversed order) from dropping the both-Some tuple's two
+    # elements, "33" from dropping the unused some_b payload, "44" from
+    # dropping the unused some_c payload, then "7" from the final ok count.
+    assert result.stdout.strip().splitlines()[-5:] == ["22", "11", "33", "44", "7"]
+
+
+@needs_cc
 def test_std_result_ok_and_option_ok_or_convert_between_the_two_enums():
     # result.ok converts Result<Value, Error> to Option<Value> (Ok becomes
     # Some, Err's payload is dropped); option.ok_or is the inverse,

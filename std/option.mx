@@ -124,6 +124,27 @@ pub fn and<T, U>(value: Option<T>, other: Option<U>) -> Option<U> {
     }
 }
 
+// Consumes both `value` and `other`; returns `Option<(T, U)>.Some((a, b))`
+// pairing both payloads only when *both* are `Some`, or `Option<(T, U)>.None`
+// if either is `None`, dropping whichever payload exists on the other side
+// unused (automatically, for a resource type). Rust's `Option::zip`.
+// Distinct from `and`, which also requires both to be `Some` but discards
+// `value`'s payload and keeps only `other`'s — `zip` keeps both, paired into
+// a tuple. Built the same nested `match move` shape `and` uses, just
+// constructing a tuple in the innermost `Some`/`Some` arm instead of
+// returning `other` bare.
+pub fn zip<T, U>(value: Option<T>, other: Option<U>) -> Option<(T, U)> {
+    match move value {
+        Option<T>.Some(a) => {
+            match move other {
+                Option<U>.Some(b) => { return Option<(T, U)>.Some((move a, move b)); }
+                Option<U>.None => { return Option<(T, U)>.None; }
+            }
+        }
+        Option<T>.None => { return Option<(T, U)>.None; }
+    }
+}
+
 // Consumes `value`; applies `predicate` to a reference to the `Some`
 // payload (via `&payload`, not by moving it in, unlike `map`/`and_then`'s
 // `f`) and, if `predicate` is true, returns `value` unchanged as
