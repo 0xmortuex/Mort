@@ -898,7 +898,14 @@ non-overlapping views of at most `size` elements each, matching Rust's
 slice's length isn't a multiple of it, each returned view borrows from
 `values` with no element copies, and `size == 0` returns an empty `Vec`
 rather than looping forever (an empty input slice also yields an empty
-`Vec`); `destroy` frees the
+`Vec`); `windows(values, size)` is `chunks`'s *overlapping* counterpart,
+matching Rust's `slice::windows` — it returns `values.len - size + 1`
+views, each exactly `size` elements, starting at index 0, 1, 2, ... (so
+consecutive windows share all but their first/last element), or an empty
+`Vec` when `size == 0` or `size > values.len` — unlike `chunks`, there is
+no shorter final window, since every window must be the full requested
+`size`; views are borrowed the same way `chunks`'s are, with no element
+copies; `destroy` frees the
 backing array only — it does
 **not** drop resource elements still in the vector, so a `Vec` of resources
 must be drained (e.g. by repeated `pop`/`remove`) before `destroy`.

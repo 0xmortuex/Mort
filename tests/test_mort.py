@@ -5749,6 +5749,87 @@ fn main() -> i64 {
     assert result.stdout.strip().splitlines()[-1] == "10"
 
 
+def test_std_vec_windows_splits_a_slice_into_overlapping_fixed_size_views():
+    program = r'''import std.vec;
+import std.option;
+import std.strings;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let values: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&values);
+    for index: i64 in 0..6 { vec.push(&values, index + 1); }
+    // values: [1, 2, 3, 4, 5, 6]
+
+    let w: Vec<[]const i64> = vec.windows(vec.as_const_slice(&values), 3);
+    defer vec.destroy(&w);
+    // 6 - 3 + 1 == 4 overlapping windows, each still exactly size 3.
+    if w.length == 4 { ok += 1; }
+    match vec.get(&w, 0) {
+        Option<[]const i64>.Some(part) => { if part.len == 3 && part[0] == 1 && part[1] == 2 && part[2] == 3 { ok += 1; } },
+        Option<[]const i64>.None => {},
+    }
+    match vec.get(&w, 1) {
+        Option<[]const i64>.Some(part) => { if part.len == 3 && part[0] == 2 && part[1] == 3 && part[2] == 4 { ok += 1; } },
+        Option<[]const i64>.None => {},
+    }
+    match vec.get(&w, 3) {
+        Option<[]const i64>.Some(part) => { if part.len == 3 && part[0] == 4 && part[1] == 5 && part[2] == 6 { ok += 1; } },
+        Option<[]const i64>.None => {},
+    }
+
+    // size == the slice's length yields exactly one window, the whole slice.
+    let whole: Vec<[]const i64> = vec.windows(vec.as_const_slice(&values), 6);
+    defer vec.destroy(&whole);
+    if whole.length == 1 { ok += 1; }
+
+    // size > the slice's length yields an empty Vec, not a negative-count loop.
+    let too_big: Vec<[]const i64> = vec.windows(vec.as_const_slice(&values), 7);
+    defer vec.destroy(&too_big);
+    if too_big.length == 0 { ok += 1; }
+
+    // size == 0 is defined to yield an empty Vec, not loop forever.
+    let zero_size: Vec<[]const i64> = vec.windows(vec.as_const_slice(&values), 0);
+    defer vec.destroy(&zero_size);
+    if zero_size.length == 0 { ok += 1; }
+
+    // An empty input slice yields an empty Vec.
+    let empty: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty);
+    let empty_windows: Vec<[]const i64> = vec.windows(vec.as_const_slice(&empty), 3);
+    defer vec.destroy(&empty_windows);
+    if empty_windows.length == 0 { ok += 1; }
+
+    // Works for a non-integer element type too (windowing a []const u8 text).
+    let text_windows: Vec<[]const u8> = vec.windows(slice("abcde" as *const u8, 5), 2);
+    defer vec.destroy(&text_windows);
+    if text_windows.length == 4 { ok += 1; }
+    match vec.get(&text_windows, 3) {
+        Option<[]const u8>.Some(part) => { if strings.equal(part, slice("de" as *const u8, 2)) { ok += 1; } },
+        Option<[]const u8>.None => {},
+    }
+
+    print(ok);
+    if ok == 10 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "vecwindows.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "vecwindows.exe" if os.name == "nt" else "vecwindows")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "10"
+
+
 @needs_cc
 def test_std_vec_first_and_last_peek_the_ends():
     program = r'''import std.vec;

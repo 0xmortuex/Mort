@@ -479,6 +479,20 @@ pub fn chunks<T>(values: []const T, size: u64) -> Vec<[]const T> {
     return move result;
 }
 
+pub fn windows<T>(values: []const T, size: u64) -> Vec<[]const T> {
+    let result: Vec<[]const T> = new<[]const T>();
+    if size == 0 || size > values.len {
+        return move result;
+    }
+    let start: u64 = 0;
+    while start + size <= values.len {
+        let base = (values.data as u64) + start * sizeof<T>();
+        push(&result, slice(base as *const T, size));
+        start += 1;
+    }
+    return move result;
+}
+
 pub fn destroy<T>(value: *Vec<T>) -> void {
     free((*value).data);
     (*value).data = 0 as *T;
