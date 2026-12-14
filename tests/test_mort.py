@@ -4834,6 +4834,59 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_map_pairs_collects_key_value_tuples_in_insertion_order():
+    program = r'''import std.map;
+import std.vec;
+
+fn main() -> i64 {
+    let m: Map<i64, i64> = map.new<i64, i64>();
+    defer map.destroy(&m);
+    map.insert(&m, 1, 10);
+    map.insert(&m, 2, 20);
+    map.insert(&m, 3, 30);
+
+    let all: Vec<(i64, i64)> = map.pairs(&m);
+    defer vec.destroy(&all);
+    let ok: i64 = 0;
+
+    if all.length == 3 { ok += 1; }
+    let p0 = *vec.get_ref(&all, 0);
+    let p1 = *vec.get_ref(&all, 1);
+    let p2 = *vec.get_ref(&all, 2);
+    if p0.0 == 1 { ok += 1; }
+    if p0.1 == 10 { ok += 1; }
+    if p1.0 == 2 { ok += 1; }
+    if p1.1 == 20 { ok += 1; }
+    if p2.0 == 3 { ok += 1; }
+    if p2.1 == 30 { ok += 1; }
+
+    let empty: Map<i64, i64> = map.new<i64, i64>();
+    defer map.destroy(&empty);
+    let empty_pairs: Vec<(i64, i64)> = map.pairs(&empty);
+    defer vec.destroy(&empty_pairs);
+    if empty_pairs.length == 0 { ok += 1; }
+
+    print(ok);
+    if ok == 8 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "mappairs.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "mappairs.exe" if os.name == "nt" else "mappairs")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "8"
+
+
+@needs_cc
 def test_std_vec_remove_moves_value_out_and_shifts_remaining_elements():
     program = r'''import std.vec;
 

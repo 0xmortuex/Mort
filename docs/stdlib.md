@@ -225,7 +225,10 @@ insertion order, into a freshly allocated `std.vec.Vec<Key>` /
 `Vec<Value>` (built on the same `key_at`/`value_at` loop, so the same
 aliasing-copy caveat applies — not resource-safe for a resource `Key`/`Value`)
 — useful for e.g. sorting a map's keys or handing them to a function that
-wants a `Vec`/slice; `clone(map)` returns a new `Map<Key, Value>` holding a
+wants a `Vec`/slice; `pairs(map)` collects every `(Key, Value)` tuple, in
+insertion order, into a freshly allocated `Vec<(Key, Value)>` (same
+aliasing-copy caveat as `keys`/`values`), for when a caller wants both sides
+together instead of two separately zipped `Vec`s; `clone(map)` returns a new `Map<Key, Value>` holding a
 copy of every entry, in order, built from `with_capacity` plus a direct
 array copy — like `Vec.clone`, it is **not** safe for a resource `Key` or
 `Value` (entries are copied, not moved, so a resource would end up aliased

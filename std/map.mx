@@ -146,6 +146,18 @@ pub fn values<Key, Value>(value: *Map<Key, Value>) -> Vec<Value> {
     return move result;
 }
 
+// Collects every (key, value) pair, in insertion order, into a freshly
+// allocated Vec of tuples. Same aliasing-copy caveat as keys/values (not
+// resource-safe for a resource Key or Value, since each entry is copied,
+// not moved, out of the map).
+pub fn pairs<Key, Value>(value: *Map<Key, Value>) -> Vec<(Key, Value)> {
+    let result: Vec<(Key, Value)> = vec.with_capacity<(Key, Value)>((*value).length);
+    for index: u64 in 0..(*value).length {
+        vec.push(&result, ((*value).keys[index], (*value).values[index]));
+    }
+    return move result;
+}
+
 // Returns the key of the first entry (in insertion order) for which
 // `predicate(key, value)` is true, or None if no entry matches. Like
 // key_at/value_at, this reads key and value via an aliasing copy — see the
