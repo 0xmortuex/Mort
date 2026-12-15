@@ -401,6 +401,16 @@ pub fn binary_search<T>(value: *Vec<T>, needle: T) -> Option<u64> {
     return algorithm.binary_search(as_const_slice(value), needle);
 }
 
+// Index of the first element for which `predicate` is `false`, assuming
+// `predicate` is `true` for a prefix of `value` and `false` for the rest.
+// A thin wrapper over algorithm.partition_point(as_const_slice(value),
+// predicate), the one-line counterpart to calling algorithm.partition_point
+// on a manually-built slice. Same monotonic-predicate caveat as the
+// underlying `std.algorithm` function.
+pub fn partition_point<T>(value: *Vec<T>, predicate: fn(T) -> bool) -> u64 {
+    return algorithm.partition_point(as_const_slice(value), predicate);
+}
+
 pub fn as_slice<T>(value: *Vec<T>) -> []T {
     return slice((*value).data, (*value).length);
 }

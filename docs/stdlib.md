@@ -108,6 +108,15 @@ index if found or `None` otherwise, using only `<` comparisons (the same
 constraint `sort`/`min`/`max` already have — no `==` needed). The caller is
 responsible for `values` actually being sorted; which index is returned is
 unspecified when `values` contains duplicates of `needle`.
+`partition_point<T>(values: []const T, predicate: fn(T) -> bool) -> u64`
+is also O(log n), finding the boundary of a slice the caller guarantees is
+`true` for a prefix and `false` for the rest (Rust's
+`slice::partition_point`) — it returns the index of the first element for
+which `predicate` is `false`, or `values.len` if `predicate` holds for
+every element, or 0 for an empty slice. Useful for an insertion point by a
+custom condition (e.g. "how many elements are < target") rather than an
+exact-match search like `binary_search`; behavior is unspecified if
+`predicate` is not actually monotonic over `values`.
 
 <a id="std-ascii"></a>
 ## `std.ascii`
@@ -837,7 +846,12 @@ index of `needle` as `Option<u64>` (`None` if not present) by binary search
 in O(log n) — the caller is responsible for `vec` already being sorted by
 `<`, and which index is returned is unspecified when `vec` contains
 duplicate elements, same caveats as the underlying `std.algorithm`
-function; `first(vec)` /
+function; `partition_point(vec, predicate)` is a thin wrapper over
+`std.algorithm.partition_point` run over `as_const_slice(vec)`, returning
+the index of the first element for which `predicate` is `false`, assuming
+`predicate` is `true` for a prefix of `vec` and `false` for the rest, same
+monotonic-predicate caveat as the underlying `std.algorithm` function;
+`first(vec)` /
 `last(vec)` are thin wrappers over `get(vec, 0)`
 / `get(vec, length - 1)` that return `Option<T>` (`None` for an empty
 vector), sharing `get`'s aliasing-copy caveat for resource elements;

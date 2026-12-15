@@ -244,6 +244,30 @@ pub fn binary_search<T>(values: []const T, needle: T) -> Option<u64> {
     return Option<u64>.None;
 }
 
+// Finds the boundary of a sorted-by-truthiness slice in O(log n): the
+// caller guarantees `predicate` is `true` for a prefix of `values` and
+// `false` for the rest (Rust's `slice::partition_point`). Returns the
+// index of the first element for which `predicate` is `false`, or
+// `values.len` if `predicate` holds for every element, or 0 for an empty
+// slice. Useful for finding an insertion point by a custom condition
+// (e.g. "how many elements are < target") rather than an exact-match
+// search like `binary_search`. The caller is responsible for `predicate`
+// actually being monotonic true-then-false over `values`; behavior is
+// unspecified otherwise.
+pub fn partition_point<T>(values: []const T, predicate: fn(T) -> bool) -> u64 {
+    let low: u64 = 0;
+    let high = values.len;
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if predicate(values[mid]) {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    return low;
+}
+
 // Collapses *consecutive* equal elements of `values` in place, the
 // slice-level counterpart to `std.vec.dedup`. Keeps the first element of
 // each run and returns the new logical length; unlike a `Vec`, a slice has

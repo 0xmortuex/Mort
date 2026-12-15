@@ -5459,6 +5459,69 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_algorithm_and_vec_partition_point_find_the_true_false_boundary():
+    program = r'''import std.vec;
+import std.algorithm;
+
+fn less_than_5(value: i64) -> bool {
+    return value < 5;
+}
+
+fn always_true(value: i64) -> bool {
+    return true;
+}
+
+fn always_false(value: i64) -> bool {
+    return false;
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let data: [i64; 8] = [1, 2, 3, 4, 6, 7, 8, 9];
+    let view: []const i64 = slice(&data[0] as *const i64, 8);
+    if algorithm.partition_point(view, less_than_5) == 4 { ok += 1; }
+    if algorithm.partition_point(view, always_true) == 8 { ok += 1; }
+    if algorithm.partition_point(view, always_false) == 0 { ok += 1; }
+
+    let empty_view: []const i64 = slice(&data[0] as *const i64, 0);
+    if algorithm.partition_point(empty_view, less_than_5) == 0 { ok += 1; }
+
+    let values: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&values);
+    vec.push(&values, 1);
+    vec.push(&values, 2);
+    vec.push(&values, 3);
+    vec.push(&values, 4);
+    vec.push(&values, 6);
+    vec.push(&values, 7);
+    if vec.partition_point(&values, less_than_5) == 4 { ok += 1; }
+
+    let empty_values: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty_values);
+    if vec.partition_point(&empty_values, less_than_5) == 0 { ok += 1; }
+
+    print(ok);
+    if ok == 6 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "partitionpoint.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "partitionpoint.exe" if os.name == "nt" else "partitionpoint")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "6"
+
+
+@needs_cc
 def test_std_vec_is_sorted_checks_sortedness_by_the_comparator():
     program = r'''import std.vec;
 
