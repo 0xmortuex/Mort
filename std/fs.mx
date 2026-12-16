@@ -41,3 +41,10 @@ pub fn flush(file: *File) -> bool {
     }
     return file_flush((*file).handle);
 }
+
+pub fn exists(path: *u8) -> bool {
+    let probe = open(path, "r");
+    let found = is_open(&probe);
+    close(&probe);
+    return found;
+}

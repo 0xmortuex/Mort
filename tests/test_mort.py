@@ -10492,6 +10492,35 @@ def test_portable_file_and_time_modules():
 
 
 @needs_cc
+def test_std_fs_exists_reports_whether_a_path_can_be_opened_for_reading():
+    with tempfile.TemporaryDirectory() as d:
+        present_path = os.path.join(d, "present.txt").replace("\\", "/")
+        missing_path = os.path.join(d, "missing.txt").replace("\\", "/")
+        with open(present_path, "w", encoding="utf-8") as fh:
+            fh.write("x")
+        path = os.path.join(d, "fs_exists.mx")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "import std.fs; "
+                f"fn main() -> int {{ assert(fs.exists(\"{present_path}\")); "
+                f"assert(!fs.exists(\"{missing_path}\")); "
+                "let file = fs.open(\"" + present_path + "\", \"r\"); "
+                "defer fs.close(&file); assert(fs.is_open(&file)); "
+                "print(1); return 0; }"
+            )
+        c_source = mortc.compile_files_to_c([path])
+        assert "mort_std__fs__exists" in c_source
+        cfile = os.path.join(d, "fs_exists.c")
+        exe = os.path.join(d, "fs_exists.exe" if os.name == "nt" else "fs_exists")
+        with open(cfile, "w", encoding="utf-8") as fh:
+            fh.write(c_source)
+        subprocess.run([*_CC, cfile, "-o", exe, "-O2", "-std=c11"], check=True)
+        result = subprocess.run([exe], capture_output=True, text=True, check=False)
+    assert result.returncode == 0
+    assert result.stdout == "1\n"
+
+
+@needs_cc
 def test_portable_random_and_byte_slice_modules():
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "random_bytes.mx")

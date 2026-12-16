@@ -199,7 +199,14 @@ Buffered file I/O over a `File` struct wrapping a C `FILE*`-style handle:
 `"w"`), `is_open` checks the handle is non-null, `read`/`write` transfer into
 or out of a `[]u8`/`[]const u8` buffer and return the byte count moved,
 `flush` flushes buffered writes, and `close` closes the handle and clears it
-(safe to call on an already-closed `File`).
+(safe to call on an already-closed `File`). `exists(path) -> bool` reports
+whether `path` can currently be opened for reading — it opens in `"r"` mode
+and immediately closes again, so it is a liveness probe, not an atomic check
+(the file can still disappear or be created between the call and a later
+`open`), and it answers `false` for a path a plain `fopen(path, "r")` would
+reject, including one without read permission — but (confirmed on Linux)
+`fopen` itself succeeds on a directory path, so `exists` reports `true` for
+a readable directory too, not just a regular file.
 
 <a id="std-map"></a>
 ## `std.map`
