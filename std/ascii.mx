@@ -2,6 +2,8 @@
 
 module std.ascii;
 
+import std.option;
+
 pub fn is_alpha(byte: u8) -> bool {
     return (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122);
 }
@@ -44,6 +46,32 @@ pub fn is_hex_digit(byte: u8) -> bool {
 // The C0 control bytes (0x00-0x1F) plus DEL (0x7F): everything outside `is_print`'s range.
 pub fn is_control(byte: u8) -> bool {
     return byte < 32 || byte == 127;
+}
+
+// Maps a decimal digit byte (`0`-`9`) to its 0-9 value, or `None` if `byte`
+// is not a decimal digit.
+pub fn digit_value(byte: u8) -> Option<u8> {
+    if byte >= '0' && byte <= '9' {
+        return Option<u8>.Some(byte - '0');
+    }
+    return Option<u8>.None;
+}
+
+// Maps a hexadecimal digit byte (`0`-`9`, `a`-`f`, or `A`-`F`) to its 0-15
+// value, or `None` if `byte` is not a hex digit. A public counterpart to the
+// equivalent range-and-subtract logic `std.strings.parse_hex` and
+// `std.bytes.from_hex` each hand-roll internally.
+pub fn hex_digit_value(byte: u8) -> Option<u8> {
+    if byte >= '0' && byte <= '9' {
+        return Option<u8>.Some(byte - '0');
+    }
+    if byte >= 'a' && byte <= 'f' {
+        return Option<u8>.Some(byte - 'a' + 10);
+    }
+    if byte >= 'A' && byte <= 'F' {
+        return Option<u8>.Some(byte - 'A' + 10);
+    }
+    return Option<u8>.None;
 }
 
 pub fn to_upper(byte: u8) -> u8 {

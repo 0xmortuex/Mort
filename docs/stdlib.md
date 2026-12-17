@@ -129,6 +129,11 @@ Byte-level ASCII classification and case conversion, all operating on `u8`
 `is_hex_digit` (`0`-`9`, `a`-`f`, or `A`-`F`), `is_control` (the C0 control
 bytes `0x00`-`0x1F` plus `DEL`, `0x7F` — everything outside `is_print`'s
 range), `to_upper`, `to_lower`.
+`digit_value(byte: u8) -> Option<u8>` maps a decimal digit byte to its 0-9
+value, or `None` if `byte` is not a decimal digit; `hex_digit_value(byte: u8)
+-> Option<u8>` does the same for a hex digit (`0`-`9`, `a`-`f`, or `A`-`F`,
+mapped to 0-15), giving callers a public version of the range-and-subtract
+logic `std.strings.parse_hex`/`std.bytes.from_hex` each hand-roll internally.
 `upper_inplace(text: []u8)` and
 `lower_inplace(text: []u8)` apply the corresponding conversion to every byte
 of a mutable slice in place.

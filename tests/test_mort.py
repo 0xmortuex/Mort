@@ -2688,6 +2688,88 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_ascii_digit_value_and_hex_digit_value_map_digits_to_their_numeric_value():
+    program = r'''import std.ascii;
+import std.option;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    match ascii.digit_value(48) {
+        Option<u8>.Some(value) => { if value == 0 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.digit_value(57) {
+        Option<u8>.Some(value) => { if value == 9 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.digit_value(97) {
+        Option<u8>.Some(value) => {},
+        Option<u8>.None => { ok += 1; },
+    }
+    match ascii.digit_value(32) {
+        Option<u8>.Some(value) => {},
+        Option<u8>.None => { ok += 1; },
+    }
+
+    match ascii.hex_digit_value(48) {
+        Option<u8>.Some(value) => { if value == 0 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.hex_digit_value(57) {
+        Option<u8>.Some(value) => { if value == 9 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.hex_digit_value(97) {
+        Option<u8>.Some(value) => { if value == 10 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.hex_digit_value(102) {
+        Option<u8>.Some(value) => { if value == 15 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.hex_digit_value(65) {
+        Option<u8>.Some(value) => { if value == 10 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.hex_digit_value(70) {
+        Option<u8>.Some(value) => { if value == 15 { ok += 1; } },
+        Option<u8>.None => {},
+    }
+    match ascii.hex_digit_value(103) {
+        Option<u8>.Some(value) => {},
+        Option<u8>.None => { ok += 1; },
+    }
+    match ascii.hex_digit_value(71) {
+        Option<u8>.Some(value) => {},
+        Option<u8>.None => { ok += 1; },
+    }
+    match ascii.hex_digit_value(32) {
+        Option<u8>.Some(value) => {},
+        Option<u8>.None => { ok += 1; },
+    }
+
+    print(ok);
+    if ok == 13 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "asciidigitvalue.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "asciidigitvalue.exe" if os.name == "nt" else "asciidigitvalue")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "13"
+
+
+@needs_cc
 def test_std_sort_orders_by_caller_comparator_and_reports_sortedness():
     program = r'''import std.sort;
 
