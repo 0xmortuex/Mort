@@ -211,7 +211,12 @@ and immediately closes again, so it is a liveness probe, not an atomic check
 `open`), and it answers `false` for a path a plain `fopen(path, "r")` would
 reject, including one without read permission — but (confirmed on Linux)
 `fopen` itself succeeds on a directory path, so `exists` reports `true` for
-a readable directory too, not just a regular file.
+a readable directory too, not just a regular file. `write_all(file, buffer)
+-> bool` wraps `write` with the one-line check `write(file, buffer) ==
+buffer.len`, confirming every byte of `buffer` was written instead of making
+the caller compare `write`'s return value by hand; unlike a raw socket
+(`std.net.send_all`/`std.tls.send_all`), a buffered `FILE*` either writes the
+full request or reports a short count on error, so no retry loop is needed.
 
 <a id="std-map"></a>
 ## `std.map`

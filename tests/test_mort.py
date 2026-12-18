@@ -10603,6 +10603,37 @@ def test_std_fs_exists_reports_whether_a_path_can_be_opened_for_reading():
 
 
 @needs_cc
+def test_std_fs_write_all_confirms_every_byte_was_written():
+    with tempfile.TemporaryDirectory() as d:
+        data_path = os.path.join(d, "write_all.txt").replace("\\", "/")
+        path = os.path.join(d, "fs_write_all.mx")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "import std.fs; "
+                f"fn main() -> int {{ let file = fs.open(\"{data_path}\", \"wb\"); "
+                "defer fs.close(&file); assert(fs.is_open(&file)); "
+                "const text: *u8 = \"Mort\"; "
+                "let bytes: []const u8 = slice(text as *const u8, 4); "
+                "assert(fs.write_all(&file, bytes)); assert(fs.flush(&file)); "
+                "fs.close(&file); "
+                f"let readonly = fs.open(\"{data_path}\", \"rb\"); "
+                "defer fs.close(&readonly); assert(fs.is_open(&readonly)); "
+                "assert(!fs.write_all(&readonly, bytes)); "
+                "print(1); return 0; }"
+            )
+        c_source = mortc.compile_files_to_c([path])
+        assert "mort_std__fs__write_all" in c_source
+        cfile = os.path.join(d, "fs_write_all.c")
+        exe = os.path.join(d, "fs_write_all.exe" if os.name == "nt" else "fs_write_all")
+        with open(cfile, "w", encoding="utf-8") as fh:
+            fh.write(c_source)
+        subprocess.run([*_CC, cfile, "-o", exe, "-O2", "-std=c11"], check=True)
+        result = subprocess.run([exe], capture_output=True, text=True, check=False)
+    assert result.returncode == 0
+    assert result.stdout == "1\n"
+
+
+@needs_cc
 def test_portable_random_and_byte_slice_modules():
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "random_bytes.mx")

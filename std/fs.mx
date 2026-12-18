@@ -35,6 +35,10 @@ pub fn write(file: *File, buffer: []const u8) -> u64 {
     return file_write((*file).handle, buffer.data, buffer.len);
 }
 
+pub fn write_all(file: *File, buffer: []const u8) -> bool {
+    return write(file, buffer) == buffer.len;
+}
+
 pub fn flush(file: *File) -> bool {
     if !is_open(file) {
         return false;
