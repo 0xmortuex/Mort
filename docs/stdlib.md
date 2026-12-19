@@ -453,7 +453,9 @@ through a pointer instead of returning a new `String`, so building a
 string piece-by-piece (e.g. a formatter appending several parts in a loop)
 no longer needs a `concat` + destroy-the-old-one dance on every append;
 `view(value: *String) -> []const u8` borrows the contents as a slice
-without copying; `destroy` frees the backing buffer. Every `String`
+without copying; `is_empty(value: *String) -> bool` reports whether
+`length` is 0, the same thin-wrapper convention as `std.vec.is_empty` and
+`std.map.is_empty`; `destroy` frees the backing buffer. Every `String`
 returned by `from`, `from_slice`, or `concat`, and every `String` passed
 to `append`, must eventually reach `destroy` exactly once.
 

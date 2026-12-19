@@ -71,6 +71,10 @@ pub fn view(value: *String) -> []const u8 {
     return slice((*value).data as *const u8, (*value).length);
 }
 
+pub fn is_empty(value: *String) -> bool {
+    return (*value).length == 0;
+}
+
 pub fn destroy(value: *String) {
     free((*value).data);
     (*value).data = 0 as *u8;

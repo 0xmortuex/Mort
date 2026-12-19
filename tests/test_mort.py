@@ -9439,6 +9439,49 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_owned_string_is_empty_checks_the_length_field():
+    program = r'''import std.owned_string;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    let empty: String = owned_string.from_slice(slice("x" as *const u8, 0));
+    if owned_string.is_empty(&empty) { ok += 1; }
+    owned_string.destroy(&empty);
+
+    let non_empty: String = owned_string.from_slice(slice("hi" as *const u8, 2));
+    if owned_string.is_empty(&non_empty) == false { ok += 1; }
+
+    owned_string.append(&non_empty, slice("" as *const u8, 0));
+    if owned_string.is_empty(&non_empty) == false { ok += 1; }
+    owned_string.destroy(&non_empty);
+
+    let built: String = owned_string.from_slice(slice("x" as *const u8, 0));
+    owned_string.append(&built, slice("a" as *const u8, 1));
+    if owned_string.is_empty(&built) == false { ok += 1; }
+    owned_string.destroy(&built);
+
+    print(ok);
+    if ok == 4 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "ownedstringisempty.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "ownedstringisempty.exe" if os.name == "nt" else "ownedstringisempty")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "4"
+
+
+@needs_cc
 def test_project_new_build_run_and_test_commands(capsys):
     with tempfile.TemporaryDirectory() as d:
         project_dir = os.path.join(d, "hello_mort")
