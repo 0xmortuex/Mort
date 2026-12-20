@@ -22,6 +22,8 @@ kernel/tools/
 # generated C emitted next to a source when no compiler is found
 /*.c
 examples/*.c
+# file written by running examples/file_io.mx
+/file_io_demo.txt
 
 # Coverage-guided fuzzer findings
 fuzz/findings/

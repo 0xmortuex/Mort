@@ -1,0 +1,36 @@
+// Demonstrates std.fs file I/O end-to-end: write a short message to a
+// file, confirm it landed with std.fs.exists, then read it back and print
+// what was read. Side effect: running this example creates (and
+// overwrites, on a later run) a file named "file_io_demo.txt" in the
+// current working directory.
+import std.fs;
+
+fn save(path: *u8) -> void {
+    let file = fs.open(path, "wb");
+    defer fs.close(&file);
+    assert(fs.is_open(&file));
+    let message: *u8 = "Hello from Mort!";
+    let bytes: []const u8 = slice(message as *const u8, 16);
+    assert(fs.write_all(&file, bytes));
+    assert(fs.flush(&file));
+}
+
+fn load(path: *u8) -> void {
+    let file = fs.open(path, "rb");
+    defer fs.close(&file);
+    assert(fs.is_open(&file));
+    let data = alloc(17) as *u8;
+    defer free(data);
+    let buffer: []u8 = slice(data, 17);
+    let count = fs.read(&file, buffer);
+    data[count] = 0;
+    println(data);
+}
+
+fn main() -> int {
+    let path: *u8 = "file_io_demo.txt";
+    save(path);
+    assert(fs.exists(path));
+    load(path);
+    return 0;
+}

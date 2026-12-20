@@ -217,6 +217,8 @@ buffer.len`, confirming every byte of `buffer` was written instead of making
 the caller compare `write`'s return value by hand; unlike a raw socket
 (`std.net.send_all`/`std.tls.send_all`), a buffered `FILE*` either writes the
 full request or reports a short count on error, so no retry loop is needed.
+`examples/file_io.mx` exercises `open`/`write_all`/`flush`/`close`/`exists`/
+`read` together end-to-end against a real file.
 
 <a id="std-map"></a>
 ## `std.map`
