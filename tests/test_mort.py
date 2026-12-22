@@ -10996,6 +10996,64 @@ def test_std_time_day_of_week_returns_the_weekday_of_a_timestamp():
 
 
 @needs_cc
+def test_std_time_is_leap_year_and_days_in_month_cover_the_gregorian_rule():
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "time_calendar_lengths.mx")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "import std.time; "
+                "fn main() -> int { "
+                # Century years are the subtle case: divisible by 100 but
+                # not 400 is not a leap year (1900), divisible by 400 is
+                # (2000), and a plain multiple of 4 is (2024) while a
+                # plain non-multiple is not (2023).
+                "assert(time.is_leap_year(2000) == true); "
+                "assert(time.is_leap_year(2024) == true); "
+                "assert(time.is_leap_year(1900) == false); "
+                "assert(time.is_leap_year(2023) == false); "
+                # Astronomical year numbering: year 0 (1 BCE) is a leap
+                # year, matching CivilDateTime's convention.
+                "assert(time.is_leap_year(0) == true); "
+                "assert(time.is_leap_year(0 - 4) == true); "
+                # Every month length in a non-leap year.
+                "assert(time.days_in_month(2023, 1) == 31); "
+                "assert(time.days_in_month(2023, 2) == 28); "
+                "assert(time.days_in_month(2023, 3) == 31); "
+                "assert(time.days_in_month(2023, 4) == 30); "
+                "assert(time.days_in_month(2023, 5) == 31); "
+                "assert(time.days_in_month(2023, 6) == 30); "
+                "assert(time.days_in_month(2023, 7) == 31); "
+                "assert(time.days_in_month(2023, 8) == 31); "
+                "assert(time.days_in_month(2023, 9) == 30); "
+                "assert(time.days_in_month(2023, 10) == 31); "
+                "assert(time.days_in_month(2023, 11) == 30); "
+                "assert(time.days_in_month(2023, 12) == 31); "
+                # February consults is_leap_year: a plain leap year, and
+                # the two century edge cases.
+                "assert(time.days_in_month(2024, 2) == 29); "
+                "assert(time.days_in_month(1900, 2) == 28); "
+                "assert(time.days_in_month(2000, 2) == 29); "
+                # Out-of-range month returns 0 rather than garbage.
+                "assert(time.days_in_month(2023, 0) == 0); "
+                "assert(time.days_in_month(2023, 13) == 0); "
+                "return 0; }"
+            )
+        c_source = mortc.compile_files_to_c([path])
+        assert "mort_std__time__is_leap_year" in c_source
+        assert "mort_std__time__days_in_month" in c_source
+        cfile = os.path.join(d, "time_calendar_lengths.c")
+        exe = os.path.join(
+            d, "time_calendar_lengths.exe" if os.name == "nt" else "time_calendar_lengths"
+        )
+        with open(cfile, "w", encoding="utf-8") as fh:
+            fh.write(c_source)
+        subprocess.run([*_CC, cfile, "-o", exe, "-O2", "-std=c11"], check=True)
+        result = subprocess.run([exe], capture_output=True, text=True, check=False)
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+@needs_cc
 def test_std_algorithm_min_and_max_find_the_extremes_of_a_slice():
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "algorithm_min_max.mx")

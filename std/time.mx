@@ -144,3 +144,56 @@ pub fn to_unix_seconds(civil: CivilDateTime) -> i64 {
         + civil.minute * 60
         + civil.second;
 }
+
+// The standard proleptic-Gregorian leap year rule: divisible by 4, except
+// a century (divisible by 100) unless also divisible by 400. Matches the
+// leap-year handling already implicit in `from_unix_seconds`/
+// `to_unix_seconds`'s day-counting algorithm (e.g. 1900 is not a leap
+// year, 2000 is). `year` uses the same astronomical numbering as
+// `CivilDateTime.year` (0 is 1 BCE).
+pub fn is_leap_year(year: i64) -> bool {
+    if year % 4 != 0 {
+        return false;
+    }
+    if year % 100 != 0 {
+        return true;
+    }
+    return year % 400 == 0;
+}
+
+// The number of days in a given `month` (1-12) of `year`, consulting
+// `is_leap_year` for February. `month` is not range-validated; a value
+// outside 1-12 returns 0.
+pub fn days_in_month(year: i64, month: i64) -> i64 {
+    if month == 1 {
+        return 31;
+    } else if month == 2 {
+        if is_leap_year(year) {
+            return 29;
+        } else {
+            return 28;
+        }
+    } else if month == 3 {
+        return 31;
+    } else if month == 4 {
+        return 30;
+    } else if month == 5 {
+        return 31;
+    } else if month == 6 {
+        return 30;
+    } else if month == 7 {
+        return 31;
+    } else if month == 8 {
+        return 31;
+    } else if month == 9 {
+        return 30;
+    } else if month == 10 {
+        return 31;
+    } else if month == 11 {
+        return 30;
+    } else if month == 12 {
+        return 31;
+    } else {
+        return 0;
+    }
+}

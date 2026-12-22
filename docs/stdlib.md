@@ -39,7 +39,7 @@ wrong here, the source is the ground truth.
 | Concurrency | [`std.task`](#std-task) | A group of raw OS threads managed together, `TaskGroup`. |
 | Concurrency | [`std.mutex`](#std-mutex) | A single OS mutex, `Mutex`. |
 | Concurrency | [`std.atomic`](#std-atomic) | A single atomic 64-bit signed integer, `AtomicI64`. |
-| Misc | [`std.time`](#std-time) | Clock readings (`unix_seconds`, `cpu_milliseconds`) plus calendar conversion helpers. |
+| Misc | [`std.time`](#std-time) | Clock readings (`unix_seconds`, `cpu_milliseconds`) plus calendar conversion and calendar-length helpers. |
 | Misc | [`std.crypto`](#std-crypto) | Cryptographically secure random bytes via the runtime's `secure_random_fill`. |
 | Misc | [`std.memory`](#std-memory) | Private byte-buffer primitives used internally by other modules (internal-only). |
 
@@ -793,6 +793,14 @@ through the underlying arithmetic rather than rejected.
 0=Sunday..6=Saturday, using Howard Hinnant's `weekday_from_days` algorithm
 over the same days-since-1970-01-01 value `from_unix_seconds` computes, and
 handles a negative `timestamp` the same way `from_unix_seconds` does.
+
+`is_leap_year(year: i64) -> bool` applies the standard proleptic-Gregorian
+rule (divisible by 4, except a century unless also divisible by 400 — e.g.
+1900 is not a leap year, 2000 is), the same rule already implicit in
+`from_unix_seconds`/`to_unix_seconds`'s day-counting algorithm.
+`days_in_month(year: i64, month: i64) -> i64` returns the length of a given
+`month` (1-12), consulting `is_leap_year` for February; an out-of-range
+`month` returns 0 rather than a validated error.
 
 <a id="std-vec"></a>
 ## `std.vec`
