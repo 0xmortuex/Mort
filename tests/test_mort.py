@@ -11769,6 +11769,7 @@ EXPECTED = {
     "option_result_pipeline.mx": "1\n43\n0\n-99\n",
     "sort_struct.mx": "8\n15\n21\n34\n1\n",
     "vec_of_resources.mx": "2\n1\n4\n103\n",
+    "file_io.mx": "Hello from Mort!\n",
 }
 
 
