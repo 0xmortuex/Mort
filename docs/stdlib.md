@@ -481,7 +481,9 @@ dotfile is returned unchanged), matching `os.path.splitext`'s basename
 half and Rust's `Path::file_stem`. `basename`/`dirname`/`extension`/`stem`
 all borrow views from `path`, no allocation. `is_absolute(path) -> bool`
 returns whether `path` is non-empty and starts with `/`, matching
-`os.path.isabs` for POSIX-style paths. `join(left, right) ->
+`os.path.isabs` for POSIX-style paths. `is_relative(path) -> bool` is its
+complement (so an empty `path` is relative), matching Rust's
+`Path::is_relative`. `join(left, right) ->
 std.owned_string.String` concatenates `left` and `right` with exactly one
 `/` between them, unless one side already supplies it (a trailing `/` on
 `left` or a leading `/` on `right`); the result is a freshly allocated

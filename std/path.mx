@@ -104,6 +104,12 @@ pub fn is_absolute(path: []const u8) -> bool {
     return path.len > 0 && path[0] == 47;
 }
 
+// The complement of `is_absolute`, matching Rust's `Path::is_relative`.
+// An empty `path` is relative (it is not absolute).
+pub fn is_relative(path: []const u8) -> bool {
+    return !is_absolute(path);
+}
+
 fn is_non_empty_segment(segment: []const u8) -> bool {
     return segment.len > 0;
 }
