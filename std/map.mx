@@ -237,6 +237,29 @@ pub fn merge<Key, Value>(value: *Map<Key, Value>, other: *Map<Key, Value>) -> vo
     }
 }
 
+// Keeps only the entries for which `predicate(key, value)` is true,
+// compacting the parallel key/value arrays in place (the Map counterpart of
+// Vec.retain/algorithm.retain). Like `merge`'s overwrite path and `clone`,
+// this is **not** safe for a resource Key or Value: a dropped entry's slot
+// is overwritten, not destroyed, so a resource would leak rather than be
+// dropped.
+pub fn retain<Key, Value>(
+value: *Map<Key, Value>,
+predicate: fn(Key, Value) -> bool
+) -> void {
+    let write: u64 = 0;
+    for read: u64 in 0..(*value).length {
+        if predicate((*value).keys[read], (*value).values[read]) {
+            if write != read {
+                (*value).keys[write] = (*value).keys[read];
+                (*value).values[write] = (*value).values[read];
+            }
+            write = write + 1;
+        }
+    }
+    (*value).length = write;
+}
+
 pub fn destroy<Key, Value>(value: *Map<Key, Value>) -> void {
     free((*value).keys);
     free((*value).values);

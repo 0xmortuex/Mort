@@ -265,7 +265,11 @@ of `other` into `map`, in `other`'s insertion order (a key already present in
 `map` is overwritten, the same as a direct `insert` call), the `Map`
 counterpart to `Vec.extend` — like `clone`, it is **not** safe for a resource
 `Key` or `Value` (each entry is read out of `other` by copy, not moved);
-`reserve` grows capacity ahead of time; `is_empty`
+`retain(map, predicate)` keeps only the entries for which a caller-supplied
+`fn(Key, Value) -> bool` is true, compacting the parallel key/value arrays in
+place, the `Map` counterpart to `Vec.retain`/`std.algorithm.retain` — like
+`merge`'s overwrite path, it is **not** safe for a resource `Key` or `Value`
+(a dropped entry's slot is overwritten, not destroyed); `reserve` grows capacity ahead of time; `is_empty`
 checks whether the length is zero; `clear` resets the length without freeing
 backing storage; `destroy` frees both backing arrays. **`Key = []const u8`
 does not work**: `insert`/`get`/`contains`/`remove` all look up an existing

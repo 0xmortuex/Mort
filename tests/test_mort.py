@@ -4916,6 +4916,86 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_map_retain_keeps_only_entries_matching_a_predicate():
+    program = r'''import std.map;
+
+fn unwrap(value: Option<i64>) -> i64 {
+    match value {
+        Option<i64>.Some(item) => { return item; },
+        Option<i64>.None => { return -1; },
+    }
+}
+
+fn is_even_key(key: i64, value: i64) -> bool {
+    return key % 2 == 0;
+}
+
+fn always_true(key: i64, value: i64) -> bool {
+    return true;
+}
+
+fn always_false(key: i64, value: i64) -> bool {
+    return false;
+}
+
+fn main() -> i64 {
+    let m: Map<i64, i64> = map.new<i64, i64>();
+    defer map.destroy(&m);
+    map.insert(&m, 1, 10);
+    map.insert(&m, 2, 20);
+    map.insert(&m, 3, 30);
+    map.insert(&m, 4, 40);
+    map.insert(&m, 5, 50);
+    map.insert(&m, 6, 60);
+    map.retain(&m, is_even_key);
+    let ok: i64 = 0;
+
+    if m.length == 3 { ok += 1; }
+    if unwrap(map.get(&m, 2)) == 20 { ok += 1; }
+    if unwrap(map.get(&m, 4)) == 40 { ok += 1; }
+    if unwrap(map.get(&m, 6)) == 60 { ok += 1; }
+    if !map.contains(&m, 1) { ok += 1; }
+
+    let m2: Map<i64, i64> = map.new<i64, i64>();
+    defer map.destroy(&m2);
+    map.insert(&m2, 1, 100);
+    map.insert(&m2, 2, 200);
+    map.retain(&m2, always_true);
+    if m2.length == 2 { ok += 1; }
+
+    let m3: Map<i64, i64> = map.new<i64, i64>();
+    defer map.destroy(&m3);
+    map.insert(&m3, 1, 100);
+    map.insert(&m3, 2, 200);
+    map.retain(&m3, always_false);
+    if m3.length == 0 { ok += 1; }
+
+    let m4: Map<i64, i64> = map.new<i64, i64>();
+    defer map.destroy(&m4);
+    map.retain(&m4, always_true);
+    if m4.length == 0 { ok += 1; }
+
+    print(ok);
+    if ok == 8 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "mapretain.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "mapretain.exe" if os.name == "nt" else "mapretain")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "8"
+
+
+@needs_cc
 def test_std_map_pairs_collects_key_value_tuples_in_insertion_order():
     program = r'''import std.map;
 import std.vec;
