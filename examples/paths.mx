@@ -1,0 +1,57 @@
+// Demonstrates std.path's pure string-manipulation helpers end to end,
+// over a few representative POSIX-style paths: an absolute multi-extension
+// path, a relative plain filename, and a dotfile (no extension, by
+// std.path's convention). No filesystem access here — see
+// examples/file_io.mx for std.fs.
+import std.path;
+import std.owned_string;
+import std.vec;
+
+fn show(view: []const u8) -> void {
+    let owned: String = owned_string.from_slice(view);
+    defer owned_string.destroy(&owned);
+    println(owned.data);
+}
+
+fn show_owned(text: String) -> void {
+    let owned: String = move text;
+    defer owned_string.destroy(&owned);
+    println(owned.data);
+}
+
+fn view_of(text: *u8) -> []const u8 {
+    return slice(text as *const u8, len(text));
+}
+
+fn describe(target: []const u8) -> void {
+    show(target);
+    show(path.basename(target));
+    show(path.dirname(target));
+    match path.extension(target) {
+        Option<[]const u8>.Some(extension) => { show(extension); },
+        Option<[]const u8>.None => { println("(none)"); },
+    }
+    show(path.stem(target));
+    if path.is_absolute(target) { print(1); } else { print(0); }
+    if path.is_relative(target) { print(1); } else { print(0); }
+}
+
+fn main() -> int {
+    describe(view_of("/usr/local/archive.tar.gz"));
+    describe(view_of("notes.txt"));
+    describe(view_of(".bashrc"));
+
+    let segments: Vec<[]const u8> = path.components(view_of("/a//b/c/"));
+    defer vec.destroy(&segments);
+    print(segments.length as i64);
+    for index: u64 in 0..segments.length {
+        show(*vec.get_ref(&segments, index));
+    }
+
+    show_owned(path.join(view_of("a"), view_of("b")));
+    show_owned(path.join(view_of("a/"), view_of("/b")));
+    show_owned(path.with_extension(view_of("archive.tar.gz"), view_of("bz2")));
+    show_owned(path.with_extension(view_of(".bashrc"), view_of("txt")));
+
+    return 0;
+}

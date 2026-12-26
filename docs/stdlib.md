@@ -508,6 +508,8 @@ appended instead, and an empty `new_extension` removes the extension
 entirely with no trailing `.`, mirroring Rust's
 `Path::with_extension("")`; the result is a freshly allocated owned
 buffer the caller must pass to `std.owned_string.destroy`.
+`examples/paths.mx` exercises every function above end-to-end over an
+absolute multi-extension path, a plain relative filename, and a dotfile.
 
 <a id="std-process"></a>
 ## `std.process`

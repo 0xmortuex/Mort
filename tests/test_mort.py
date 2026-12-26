@@ -11850,6 +11850,12 @@ EXPECTED = {
     "sort_struct.mx": "8\n15\n21\n34\n1\n",
     "vec_of_resources.mx": "2\n1\n4\n103\n",
     "file_io.mx": "Hello from Mort!\n",
+    "paths.mx": (
+        "/usr/local/archive.tar.gz\narchive.tar.gz\n/usr/local\ngz\n"
+        "archive.tar\n1\n0\nnotes.txt\nnotes.txt\n.\ntxt\nnotes\n0\n1\n"
+        ".bashrc\n.bashrc\n.\n(none)\n.bashrc\n0\n1\n3\na\nb\nc\n"
+        "a/b\na//b\narchive.tar.bz2\n.bashrc.txt\n"
+    ),
 }
 
 
