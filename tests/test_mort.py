@@ -11856,6 +11856,13 @@ EXPECTED = {
         ".bashrc\n.bashrc\n.\n(none)\n.bashrc\n0\n1\n3\na\nb\nc\n"
         "a/b\na//b\narchive.tar.bz2\n.bashrc.txt\n"
     ),
+    "calendar.mx": (
+        "1970\n1\n1\n0\n0\n0\n4\n0\n31\n1\n"
+        "1969\n12\n31\n23\n59\n59\n3\n0\n31\n1\n"
+        "2000\n2\n29\n0\n0\n0\n2\n1\n29\n1\n"
+        "1900\n1\n1\n0\n0\n0\n1\n0\n31\n1\n"
+        "2038\n1\n19\n3\n14\n7\n2\n0\n31\n1\n"
+    ),
 }
 
 

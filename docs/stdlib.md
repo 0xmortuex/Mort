@@ -810,6 +810,12 @@ rule (divisible by 4, except a century unless also divisible by 400 — e.g.
 `month` (1-12), consulting `is_leap_year` for February; an out-of-range
 `month` returns 0 rather than a validated error.
 
+`examples/calendar.mx` exercises the pure calendar-conversion functions
+(`from_unix_seconds`, `to_unix_seconds`, `day_of_week`, `is_leap_year`,
+`days_in_month`) end-to-end over a handful of fixed timestamps, deliberately
+skipping `unix_seconds`/`cpu_milliseconds` since those are wall-clock-
+dependent and would make the example's output non-deterministic.
+
 <a id="std-vec"></a>
 ## `std.vec`
 

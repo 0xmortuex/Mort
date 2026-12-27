@@ -1,0 +1,31 @@
+// Demonstrates std.time's pure, deterministic calendar-conversion helpers
+// end to end, over a handful of fixed literal Unix timestamps spanning the
+// epoch, a pre-1970 date, a leap day, a non-leap century year, and the
+// 32-bit signed time_t rollover. Deliberately avoids `unix_seconds`/
+// `cpu_milliseconds` (wall-clock-dependent, which would make this
+// example's output non-deterministic) — see examples/file_io.mx and
+// examples/stdlib.mx for those instead.
+import std.time;
+
+fn describe(timestamp: i64) -> void {
+    let civil = time.from_unix_seconds(timestamp);
+    print(civil.year);
+    print(civil.month);
+    print(civil.day);
+    print(civil.hour);
+    print(civil.minute);
+    print(civil.second);
+    print(time.day_of_week(timestamp) as i64);
+    if time.is_leap_year(civil.year) { print(1); } else { print(0); }
+    print(time.days_in_month(civil.year, civil.month));
+    if time.to_unix_seconds(civil) == timestamp { print(1); } else { print(0); }
+}
+
+fn main() -> int {
+    describe(0);             // 1970-01-01T00:00:00Z, Thursday
+    describe(0 - 1);         // 1969-12-31T23:59:59Z, Wednesday
+    describe(951782400);     // 2000-02-29T00:00:00Z, a leap day, Tuesday
+    describe(0 - 2208988800); // 1900-01-01T00:00:00Z, not a leap year, Monday
+    describe(2147483647);    // 2038-01-19T03:14:07Z, Tuesday
+    return 0;
+}
