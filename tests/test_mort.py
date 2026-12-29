@@ -8522,6 +8522,73 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_vec_dedup_by_collapses_consecutive_elements_by_a_predicate():
+    program = r'''import std.vec;
+
+fn same_magnitude(a: i64, b: i64) -> bool {
+    let abs_a: i64 = a;
+    if abs_a < 0 { abs_a = 0 - abs_a; }
+    let abs_b: i64 = b;
+    if abs_b < 0 { abs_b = 0 - abs_b; }
+    return abs_a == abs_b;
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    // A custom "same magnitude" predicate collapses consecutive +/- pairs
+    // that `==` (what the plain `dedup` uses) could never treat as equal:
+    // [3,-3,3,5,-5,7] -> [3,5,7].
+    let values: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&values);
+    vec.push(&values, 3);
+    vec.push(&values, 0 - 3);
+    vec.push(&values, 3);
+    vec.push(&values, 5);
+    vec.push(&values, 0 - 5);
+    vec.push(&values, 7);
+    vec.dedup_by(&values, same_magnitude);
+    if values.length == 3 { ok += 1; }
+    match vec.get(&values, 0) {
+        Option<i64>.Some(x) => { if x == 3 { ok += 1; } },
+        Option<i64>.None => {},
+    }
+    match vec.get(&values, 1) {
+        Option<i64>.Some(x) => { if x == 5 { ok += 1; } },
+        Option<i64>.None => {},
+    }
+    match vec.get(&values, 2) {
+        Option<i64>.Some(x) => { if x == 7 { ok += 1; } },
+        Option<i64>.None => {},
+    }
+
+    // Empty Vec: no-op, does not crash.
+    let empty: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty);
+    vec.dedup_by(&empty, same_magnitude);
+    if vec.is_empty(&empty) { ok += 1; }
+
+    print(ok);
+    if ok == 5 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "vecdedupby.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "vecdedupby.exe" if os.name == "nt" else "vecdedupby")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "5"
+
+
+@needs_cc
 def test_std_vec_retain_keeps_only_matching_elements():
     program = r'''import std.vec;
 
@@ -10857,6 +10924,53 @@ def test_std_algorithm_dedup_collapses_consecutive_equal_elements_in_a_slice():
         result = subprocess.run([exe], capture_output=True, text=True, check=False)
     assert result.returncode == 0
     assert result.stdout == "4\n1\n2\n1\n3\n1\n0\n1\n5\n"
+
+
+@needs_cc
+def test_std_algorithm_dedup_by_collapses_consecutive_elements_by_a_predicate():
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "algorithm_dedup_by.mx")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "import std.algorithm; "
+                "fn same_magnitude(a: i64, b: i64) -> bool { "
+                "let abs_a: i64 = a; if abs_a < 0 { abs_a = 0 - abs_a; } "
+                "let abs_b: i64 = b; if abs_b < 0 { abs_b = 0 - abs_b; } "
+                "return abs_a == abs_b; } "
+                "fn always_true(a: i64, b: i64) -> bool { return true; } "
+                "fn always_false(a: i64, b: i64) -> bool { return false; } "
+                "fn main() -> int { "
+                # A custom "same magnitude" predicate collapses consecutive
+                # +/- pairs that `==` could never treat as equal:
+                # [3,-3,3,5,-5,7] -> [3,5,7].
+                "let values: [i64; 6] = [3, 0 - 3, 3, 5, 0 - 5, 7]; "
+                "let view: []i64 = slice(&values[0], 6); "
+                "print(algorithm.dedup_by(view, same_magnitude) as i64); "
+                "print(values[0]); print(values[1]); print(values[2]); "
+                # Predicate always true: collapses to one element.
+                "let keep_all: [i64; 2] = [10, 20]; "
+                "let keep_all_view: []i64 = slice(&keep_all[0], 2); "
+                "print(algorithm.dedup_by(keep_all_view, always_true) as i64); "
+                "print(keep_all[0]); "
+                # Predicate always false: nothing collapses.
+                "let keep_none: [i64; 2] = [10, 20]; "
+                "let keep_none_view: []i64 = slice(&keep_none[0], 2); "
+                "print(algorithm.dedup_by(keep_none_view, always_false) as i64); "
+                # Empty slice: no-op.
+                "let empty_view: []i64 = slice(&values[0], 0); "
+                "print(algorithm.dedup_by(empty_view, same_magnitude) as i64); "
+                "return 0; }"
+            )
+        c_source = mortc.compile_files_to_c([path])
+        assert "mort_std__algorithm__dedup_by_i64" in c_source
+        cfile = os.path.join(d, "algorithm_dedup_by.c")
+        exe = os.path.join(d, "algorithm_dedup_by.exe" if os.name == "nt" else "algorithm_dedup_by")
+        with open(cfile, "w", encoding="utf-8") as fh:
+            fh.write(c_source)
+        subprocess.run([*_CC, cfile, "-o", exe, "-O2", "-std=c11"], check=True)
+        result = subprocess.run([exe], capture_output=True, text=True, check=False)
+    assert result.returncode == 0
+    assert result.stdout == "3\n3\n5\n7\n1\n10\n2\n0\n"
 
 
 @needs_cc

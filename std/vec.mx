@@ -282,6 +282,19 @@ pub fn dedup<T>(value: *Vec<T>) -> void {
     (*value).length = write + 1;
 }
 
+// Collapses consecutive elements considered equal by `same`, in place,
+// keeping the first of each run — the predicate-driven counterpart to
+// `dedup` (Rust's `Vec::dedup_by`), for an element type without `==`
+// support or where "same enough to collapse" is looser than literal
+// equality. A thin wrapper over algorithm.dedup_by(as_slice(value), same),
+// which does the compaction in place through the shared backing array; the
+// returned new length is written back. Not safe for a resource-typed T: a
+// dropped duplicate is overwritten, not destroyed, the same caveat
+// `dedup`/`retain` already document.
+pub fn dedup_by<T>(value: *Vec<T>, same: fn(T, T) -> bool) -> void {
+    (*value).length = algorithm.dedup_by(as_slice(value), same);
+}
+
 // Keeps only the elements for which `predicate` holds, shifting the rest
 // out and shrinking the length — the same write-pointer compaction loop
 // `dedup` already uses, but driven by a predicate instead of adjacent-

@@ -63,7 +63,12 @@ equal elements in place (comparing via `==`) and returns the new logical
 length — the slice-level counterpart to `std.vec.dedup`; since a slice has
 no `.length` field to shrink, the caller re-slices with the returned length
 if it wants the shrunk view, and it is not resource-safe (an overwritten
-duplicate is not destroyed). `find_by<T>(values: []const T, predicate: fn(T)
+duplicate is not destroyed). `dedup_by<T>(values: []T, same: fn(T, T) -> bool)
+-> u64` is the predicate-driven counterpart to `dedup` (Rust's
+`slice::dedup_by`), for an element type without `==` support or where "same
+enough to collapse" is looser than literal equality (e.g. comparing only one
+field of a struct, or treating `+3`/`-3` as the same run) — same compaction
+loop and same non-resource-safety caveat as `dedup`. `find_by<T>(values: []const T, predicate: fn(T)
 -> bool) -> Option<u64>` returns the index of the first element for which
 `predicate` is true, or `None` — unlike `index_of`/`contains`, it does not
 require `T` to support `==`, so it is the way to search a slice of a struct
@@ -927,7 +932,15 @@ common post-`sort` cleanup, matching Rust's `Vec::dedup`/C++'s
 `==`, the same convention and struct-comparison limitation as
 `index_of`/`contains`, and is **not** safe for a resource element type since
 a collapsed duplicate is overwritten rather than destroyed (the same caveat
-`set` already documents); `retain(vec, predicate)` keeps only the elements
+`set` already documents); `dedup_by(vec, same)` is the predicate-driven
+counterpart to `dedup` (Rust's `Vec::dedup_by`), for an element type without
+`==` support or where "same enough to collapse" is looser than literal
+equality (e.g. comparing only one field of a struct, or treating `+3`/`-3`
+as the same run) — a thin wrapper over
+`std.algorithm.dedup_by(as_slice(vec), same)`, which does the compaction in
+place through the shared backing array, with the returned new length written
+back into `vec.length`; like `dedup`, it is **not** safe for a resource
+element type; `retain(vec, predicate)` keeps only the elements
 for which `predicate` holds, using the same write-pointer compaction loop as
 `dedup` but driven by a predicate instead of adjacent-equality, so it can
 drop elements anywhere in the vector, not just consecutive duplicates

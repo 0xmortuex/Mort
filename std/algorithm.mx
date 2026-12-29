@@ -291,6 +291,30 @@ pub fn dedup<T>(values: []T) -> u64 {
     return write + 1;
 }
 
+// Collapses *consecutive* elements of `values` considered equal by `same`,
+// in place, keeping the first element of each run — the predicate-driven
+// counterpart to `dedup` (which compares via `==`), for an element type
+// without `==` support or where "same enough to collapse" is looser than
+// literal equality (e.g. case-insensitive adjacent text, or comparing only
+// one field of a struct). Mirrors Rust's `slice::dedup_by`. Returns the new
+// logical length, the same convention `dedup`/`retain` already use since a
+// slice has no `.length` field to shrink. Not safe for a resource-typed T:
+// a dropped duplicate is overwritten, not destroyed, the same caveat
+// `dedup`/`retain` already document.
+pub fn dedup_by<T>(values: []T, same: fn(T, T) -> bool) -> u64 {
+    if values.len <= 1 {
+        return values.len;
+    }
+    let write: u64 = 0;
+    for read: u64 in 1..values.len {
+        if !same(values[write], values[read]) {
+            write = write + 1;
+            values[write] = values[read];
+        }
+    }
+    return write + 1;
+}
+
 // Keeps only the elements of `values` for which `predicate` holds, shifting
 // the rest out via the same write-pointer compaction loop `dedup` uses — the
 // slice-level counterpart to `std.vec.retain` (matching Rust's
