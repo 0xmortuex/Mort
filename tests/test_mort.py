@@ -7830,6 +7830,81 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_option_xor_keeps_the_lone_some_and_rejects_both_or_neither():
+    # xor returns whichever side is Some when exactly one of the two is
+    # (dropping nothing), or None when both are Some (both payloads then
+    # dropped unused, automatically for a resource type) or both are None.
+    # Distinct from `or`, which prefers `value` whenever it is Some
+    # regardless of `other`; `xor` instead rejects the both-Some case too.
+    # Checked with resource Res payloads: both-Some drops both (22 then 11,
+    # reverse order, same as zip's both-Some tuple drop), and the
+    # exactly-one-Some case keeps that payload intact for the caller to
+    # destroy explicitly (33).
+    program = r'''import std.option;
+
+resource struct Res { id: i64 }
+fn destroy(r: *Res) -> void { print((*r).id); }
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    match option.xor(Option<i64>.Some(5), Option<i64>.None) {
+        Option<i64>.Some(v) => { if v == 5 { ok += 1; } },
+        Option<i64>.None => {},
+    }
+    match option.xor(Option<i64>.None, Option<i64>.Some(7)) {
+        Option<i64>.Some(v) => { if v == 7 { ok += 1; } },
+        Option<i64>.None => {},
+    }
+    match option.xor(Option<i64>.Some(1), Option<i64>.Some(2)) {
+        Option<i64>.Some(v) => {},
+        Option<i64>.None => { ok += 1; },
+    }
+    match option.xor(Option<i64>.None, Option<i64>.None) {
+        Option<i64>.Some(v) => {},
+        Option<i64>.None => { ok += 1; },
+    }
+
+    let a: Option<Res> = Option<Res>.Some(Res { id: 11 });
+    let b: Option<Res> = Option<Res>.Some(Res { id: 22 });
+    let both = option.xor(move a, move b);
+    match move both {
+        Option<Res>.Some(v) => { destroy(&v); },
+        Option<Res>.None => { ok += 1; },
+    }
+
+    let none_c: Option<Res> = Option<Res>.None;
+    let some_d: Option<Res> = Option<Res>.Some(Res { id: 33 });
+    let one_side = option.xor(move none_c, move some_d);
+    match move one_side {
+        Option<Res>.Some(v) => { if v.id == 33 { ok += 1; } destroy(&v); },
+        Option<Res>.None => {},
+    }
+
+    print(ok);
+    if ok == 6 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "optionxor.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "optionxor.exe" if os.name == "nt" else "optionxor")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    # "22", "11" (reversed order) from dropping the both-Some case's two
+    # payloads, "33" from the caller's own destroy of the kept one-side
+    # payload, then "6" from the final ok count.
+    assert result.stdout.strip().splitlines()[-4:] == ["22", "11", "33", "6"]
+
+
+@needs_cc
 def test_std_result_ok_and_option_ok_or_convert_between_the_two_enums():
     # result.ok converts Result<Value, Error> to Option<Value> (Ok becomes
     # Some, Err's payload is dropped); option.ok_or is the inverse,

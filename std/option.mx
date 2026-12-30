@@ -195,6 +195,32 @@ pub fn or<T>(value: Option<T>, other: Option<T>) -> Option<T> {
     }
 }
 
+// Consumes both `value` and `other`; returns whichever of the two is
+// `Some` when exactly one of them is, or `Option<T>.None` if both are
+// `Some` (both payloads then dropped unused, automatically for a resource
+// `T`) or both are `None`. Rust's `Option::xor`. Distinct from `or`, which
+// prefers `value` whenever it is `Some` regardless of `other`'s tag; `xor`
+// instead rejects the case where *both* are `Some`, keeping only the
+// "exactly one" case. Built the same nested `match move` shape `zip` uses,
+// just returning the lone payload bare instead of pairing both into a
+// tuple.
+pub fn xor<T>(value: Option<T>, other: Option<T>) -> Option<T> {
+    match move value {
+        Option<T>.Some(a) => {
+            match move other {
+                Option<T>.Some(b) => { return Option<T>.None; }
+                Option<T>.None => { return Option<T>.Some(move a); }
+            }
+        }
+        Option<T>.None => {
+            match move other {
+                Option<T>.Some(b) => { return Option<T>.Some(move b); }
+                Option<T>.None => { return Option<T>.None; }
+            }
+        }
+    }
+}
+
 // Consumes both `value` and `error`; converts to `std.result.Result`, the
 // natural counterpart to `std.result.ok`. A `Some` payload becomes `Ok`,
 // with `error` dropped unused (automatically, for a resource `Error`);
