@@ -359,7 +359,7 @@ called exactly once per value.
 ## `std.option`
 
 Defines the `Option<T>` enum (`Some(T)` / `None`) used throughout the
-standard library for values that may be absent, plus fifteen value-consuming
+standard library for values that may be absent, plus sixteen value-consuming
 helpers and two pointer-based mutators:
 `is_some(value)` / `is_none(value)` (bool predicates on the active variant),
 `is_some_and(value, predicate)` (a non-consuming-of-the-payload predicate
@@ -404,7 +404,12 @@ bool` is true for a reference to the payload, or turns it into `None`,
 dropping the payload, if `predicate` is false; `None` passes through
 unchanged without calling `predicate`), `ok_or(value, error)` (converts
 to `std.result.Result`: a `Some` payload becomes `Ok`, with `error` dropped
-unused, or `None` becomes `Err(error)`), and `or_else(value, f)` (the
+unused, or `None` becomes `Err(error)`), `ok_or_else(value, f)` (the lazy
+counterpart to `ok_or`: identical conversion, but the `Err` payload is
+produced by calling a plain zero-argument function `f: fn() -> Error` only
+when `value` is `None`, instead of taking an already-built `error` eagerly —
+`f` is never called on the `Some` path, matching `unwrap_or_else`/`or_else`'s
+laziness convention; mirrors Rust's `Option::ok_or_else`), and `or_else(value, f)` (the
 `None`-side counterpart to `and_then`: passes a `Some` payload through
 unchanged, re-wrapped as `Some` and never calling `f`, or calls a plain
 zero-argument function `f: fn() -> Option<T>` and returns its result
@@ -414,7 +419,7 @@ no arguments like `unwrap_or_else`'s does), and `or(value, other)` (the
 eager counterpart to `or_else`: passes `value` through unchanged as `Some`
 if it is `Some` — dropping `other` unused — or returns `other` directly if
 `value` is `None`; useful when the fallback doesn't need to be computed
-lazily, so there's no `f` to write). All fifteen take `value` by value
+lazily, so there's no `f` to write). All sixteen take `value` by value
 via `match move`, so they consume it; for a non-resource `T` (the common
 case) that costs nothing extra, since a non-resource `move` is just a copy
 and the original binding stays usable. For a resource `T`, the payload not
@@ -426,7 +431,9 @@ returned from it, `and`'s discarded `Some` payload or its unused `other`
 when `value` is `None`, `zip`'s unused `other`/`value` payload on whichever
 side is `None` (both, if both are), `xor`'s both-`Some` payloads or its
 unused `None`-side argument, `filter`'s payload when `predicate` is
-false, `ok_or`'s unused `error` argument when `value` is `Some`, `or_else`'s
+false, `ok_or`'s unused `error` argument when `value` is `Some`,
+`ok_or_else`'s payload once it has been wrapped into `Ok` (`f` itself is
+never called, hence nothing to drop, on that path), `or_else`'s
 payload once `f`'s call returns it when `value` is `None`, or `or`'s unused
 `other` when `value` is `Some`) is destroyed
 automatically — safe, but means these are consuming operations, not

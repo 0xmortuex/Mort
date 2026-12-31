@@ -232,6 +232,20 @@ pub fn ok_or<T, Error>(value: Option<T>, error: Error) -> Result<T, Error> {
     }
 }
 
+// Consumes `value`; converts to `std.result.Result` exactly like `ok_or`,
+// except the `Err` payload is produced lazily by calling `f()` only when
+// `value` is `None`, instead of taking an already-built `error` eagerly.
+// The lazy/eager pairing matches `or_else`/`or` and `unwrap_or_else`/
+// `unwrap_or`: useful when building the error is itself not free (e.g. it
+// allocates or formats a message) and that cost should only be paid on the
+// `None` path. Rust's `Option::ok_or_else`.
+pub fn ok_or_else<T, Error>(value: Option<T>, f: fn() -> Error) -> Result<T, Error> {
+    match move value {
+        Option<T>.Some(payload) => { return Result<T, Error>.Ok(move payload); }
+        Option<T>.None => { return Result<T, Error>.Err(f()); }
+    }
+}
+
 // Takes the value out of `*value`, leaving `Option<T>.None` in its place,
 // and returns what was there (Rust's `Option::take`). Unlike every helper
 // above, this reads through a pointer rather than consuming `value` by

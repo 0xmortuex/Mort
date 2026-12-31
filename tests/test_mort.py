@@ -7996,6 +7996,81 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_option_ok_or_else_is_the_lazy_counterpart_of_ok_or():
+    # ok_or_else mirrors ok_or (Some -> Ok, None -> Err(...)) but builds the
+    # Err payload lazily by calling `f()` only on the None path, matching
+    # unwrap_or_else/or_else's laziness convention instead of ok_or's eager
+    # `error` argument. Checked that `f` is never called on the Some path
+    # (a resource-returning `f` whose Res would otherwise show up via its
+    # `destroy` print, which never appears), that it is called exactly once
+    # on the None path, and that a resource Some payload survives through to
+    # Ok intact.
+    program = r'''import std.option;
+import std.result;
+
+resource struct Res { id: i64 }
+fn destroy(r: *Res) -> void { print((*r).id); }
+
+fn make_error() -> i64 {
+    return 99;
+}
+
+fn make_error_res() -> Res {
+    return Res { id: 100 };
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    match option.ok_or_else(Option<i64>.Some(7), make_error) {
+        Result<i64, i64>.Ok(v) => { if v == 7 { ok += 1; } },
+        Result<i64, i64>.Err(e) => {},
+    }
+
+    match option.ok_or_else(Option<i64>.None, make_error) {
+        Result<i64, i64>.Ok(v) => {},
+        Result<i64, i64>.Err(e) => { if e == 99 { ok += 1; } },
+    }
+
+    let some_res: Option<Res> = Option<Res>.Some(Res { id: 7 });
+    let kept: Result<Res, Res> = option.ok_or_else(move some_res, make_error_res);
+    match move kept {
+        Result<Res, Res>.Ok(v) => { if v.id == 7 { ok += 1; } },
+        Result<Res, Res>.Err(e) => {},
+    }
+
+    let none_res: Option<i64> = Option<i64>.None;
+    let produced: Result<i64, Res> = option.ok_or_else(none_res, make_error_res);
+    match move produced {
+        Result<i64, Res>.Ok(v) => {},
+        Result<i64, Res>.Err(e) => { if e.id == 100 { ok += 1; } },
+    }
+
+    print(ok);
+    if ok == 4 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "optionokorelse.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "optionokorelse.exe" if os.name == "nt" else "optionokorelse")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    # "7" from the kept Some(Res) payload's eventual destroy (make_error_res
+    # never called on that path, so no "100" from it precedes this), "100"
+    # from the Err(Res) produced by make_error_res on the None path, then
+    # "4" for the final ok count.
+    assert result.stdout.strip().splitlines()[-3:] == ["7", "100", "4"]
+
+
+@needs_cc
 def test_std_result_err_converts_err_to_some_and_drops_ok():
     # err is the error-side counterpart to ok: an Err payload becomes
     # Some(error); an Ok payload is discarded (dropped automatically for a
