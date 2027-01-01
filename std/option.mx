@@ -93,6 +93,23 @@ pub fn map<T, U>(value: Option<T>, f: fn(T) -> U) -> Option<U> {
     }
 }
 
+// Consumes both `value` and `default`; applies `f` to a `Some` payload and
+// returns its result directly (no `Option`-wrapping, unlike `map`), or
+// returns `default` if `value` is `None` (never calling `f`). Rust's
+// `Option::map_or`: combines `map` and `unwrap_or` into one call so a
+// caller transforming-then-defaulting doesn't have to wrap and immediately
+// unwrap an intermediate `Option<U>`. `default` is eager (built whether or
+// not it's used, matching `unwrap_or`'s convention, not `unwrap_or_else`'s
+// lazy one); for a resource `U`, whichever of `default` or `f`'s result is
+// not returned is dropped automatically. See `is_some`'s resource-drop
+// note for `value`'s consuming semantics.
+pub fn map_or<T, U>(value: Option<T>, default: U, f: fn(T) -> U) -> U {
+    match move value {
+        Option<T>.Some(payload) => { return f(move payload); }
+        Option<T>.None => { return move default; }
+    }
+}
+
 // Consumes `value`; applies `f` to a `Some` payload and returns its result
 // directly (no extra `Some`-wrapping, unlike `map`), or returns
 // `Option<U>.None` unchanged (never calling `f`) if `value` is `None`. The

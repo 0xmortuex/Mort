@@ -6738,6 +6738,75 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_option_map_or_applies_f_or_returns_the_default():
+    # map_or combines map and unwrap_or into one call: applies `f` to a
+    # Some payload and returns its result directly (no Option-wrapping),
+    # or returns `default` if `value` is None (never calling `f`). Checked
+    # with a plain i64 payload on both branches, a resource Res payload
+    # consumed by `f` (destroyed exactly once inside extract_id when it
+    # goes out of scope), a resource Res payload dropped automatically on
+    # the None branch (nothing printed, since the payload never existed),
+    # and a resource `default` (Res) dropped automatically when the Some
+    # branch is taken instead, confirming `default` is eager and unused
+    # whenever `f` actually runs.
+    program = r'''import std.option;
+
+resource struct Res { id: i64 }
+fn destroy(r: *Res) -> void { print((*r).id); }
+
+fn double(x: i64) -> i64 {
+    return x * 2;
+}
+
+fn extract_id(r: Res) -> i64 {
+    return r.id;
+}
+
+fn make_res(x: i64) -> Res {
+    return Res { id: x * 10 };
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    if option.map_or(Option<i64>.Some(21), 0, double) == 42 { ok += 1; }
+
+    if option.map_or(Option<i64>.None, 99, double) == 99 { ok += 1; }
+
+    let some_res: Option<Res> = Option<Res>.Some(Res { id: 7 });
+    if option.map_or(move some_res, 0, extract_id) == 7 { ok += 1; }
+
+    let none_res: Option<Res> = Option<Res>.None;
+    if option.map_or(move none_res, 55, extract_id) == 55 { ok += 1; }
+
+    let built: Res = option.map_or(Option<i64>.Some(21), Res { id: 100 }, make_res);
+    if built.id == 210 { ok += 1; }
+    destroy(&built);
+
+    print(ok);
+    if ok == 5 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "optionmapor.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "optionmapor.exe" if os.name == "nt" else "optionmapor")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    # "7" from extract_id's Res.destroy, "100" from dropping the unused
+    # Res default automatically, "210" from the caller's explicit destroy
+    # of the built Res, then "5" from the final ok count.
+    assert result.stdout.strip().splitlines()[-4:] == ["7", "100", "210", "5"]
+
+
+@needs_cc
 def test_std_option_and_then_chains_fallible_transforms_and_passes_through_none():
     # and_then consumes `value` via `match move` (see std/option.mx's doc
     # comment) and, unlike map, returns f's Option<U> result directly with
@@ -7137,6 +7206,75 @@ fn main() -> i64 {
     assert result.returncode == 0, result.stderr
     # "7" from extract_id's Res.destroy print, then "4" from the final ok count.
     assert result.stdout.strip().splitlines()[-2:] == ["7", "4"]
+
+
+@needs_cc
+def test_std_result_map_or_applies_f_or_returns_the_default():
+    # Mirrors test_std_option_map_or_applies_f_or_returns_the_default:
+    # map_or combines map and unwrap_or into one call. Applies `f` to an
+    # Ok payload and returns its result directly (no Result-wrapping), or
+    # returns `default` if `value` is Err (never calling `f`; the Err
+    # payload is dropped automatically). Checked with a plain i64 payload
+    # on both branches, a resource Res Ok payload consumed by `f`
+    # (destroyed exactly once inside extract_id), an Err branch where the
+    # Res payload never exists so nothing is printed, and a resource
+    # `default` (Res) dropped automatically when the Ok branch is taken
+    # instead, confirming `default` is eager and unused whenever `f` runs.
+    program = r'''import std.result;
+
+resource struct Res { id: i64 }
+fn destroy(r: *Res) -> void { print((*r).id); }
+
+fn double(x: i64) -> i64 {
+    return x * 2;
+}
+
+fn extract_id(r: Res) -> i64 {
+    return r.id;
+}
+
+fn make_res(x: i64) -> Res {
+    return Res { id: x * 10 };
+}
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    if result.map_or(Result<i64, i64>.Ok(21), 0, double) == 42 { ok += 1; }
+
+    if result.map_or(Result<i64, i64>.Err(-1), 99, double) == 99 { ok += 1; }
+
+    let ok_res: Result<Res, i64> = Result<Res, i64>.Ok(Res { id: 7 });
+    if result.map_or(move ok_res, 0, extract_id) == 7 { ok += 1; }
+
+    let err_res: Result<Res, i64> = Result<Res, i64>.Err(-2);
+    if result.map_or(move err_res, 55, extract_id) == 55 { ok += 1; }
+
+    let built: Res = result.map_or(Result<i64, i64>.Ok(21), Res { id: 100 }, make_res);
+    if built.id == 210 { ok += 1; }
+    destroy(&built);
+
+    print(ok);
+    if ok == 5 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "resultmapor.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "resultmapor.exe" if os.name == "nt" else "resultmapor")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    # "7" from extract_id's Res.destroy, "100" from dropping the unused
+    # Res default automatically, "210" from the caller's explicit destroy
+    # of the built Res, then "5" from the final ok count.
+    assert result.stdout.strip().splitlines()[-4:] == ["7", "100", "210", "5"]
 
 
 @needs_cc

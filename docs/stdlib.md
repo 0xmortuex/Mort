@@ -359,7 +359,7 @@ called exactly once per value.
 ## `std.option`
 
 Defines the `Option<T>` enum (`Some(T)` / `None`) used throughout the
-standard library for values that may be absent, plus sixteen value-consuming
+standard library for values that may be absent, plus seventeen value-consuming
 helpers and two pointer-based mutators:
 `is_some(value)` / `is_none(value)` (bool predicates on the active variant),
 `is_some_and(value, predicate)` (a non-consuming-of-the-payload predicate
@@ -379,7 +379,13 @@ called when needed, so use this instead of `unwrap_or` when the default is
 expensive to compute), `map(value, f)` (applies a plain top-level function
 `f: fn(T) -> U` to a `Some` payload and rewraps the result as
 `Option<U>.Some(...)`, or passes `Option<U>.None` through unchanged without
-calling `f`), `and_then(value, f)` (the "flat-map" counterpart to `map`:
+calling `f`), `map_or(value, default, f)` (combines `map` and `unwrap_or`
+into one call: applies a plain top-level function `f: fn(T) -> U` to a
+`Some` payload and returns its result directly with no `Option`-wrapping,
+or returns `default` if `value` is `None`, never calling `f` — `default`
+is eager, built whether or not it's used, matching `unwrap_or`'s
+convention rather than `unwrap_or_else`'s lazy one; mirrors Rust's
+`Option::map_or`), `and_then(value, f)` (the "flat-map" counterpart to `map`:
 applies a plain top-level function `f: fn(T) -> Option<U>` to a `Some`
 payload and returns its result directly with no extra `Some`-wrapping, or
 returns `Option<U>.None` unchanged without calling `f` — for chaining a
@@ -419,7 +425,7 @@ no arguments like `unwrap_or_else`'s does), and `or(value, other)` (the
 eager counterpart to `or_else`: passes `value` through unchanged as `Some`
 if it is `Some` — dropping `other` unused — or returns `other` directly if
 `value` is `None`; useful when the fallback doesn't need to be computed
-lazily, so there's no `f` to write). All sixteen take `value` by value
+lazily, so there's no `f` to write). All seventeen take `value` by value
 via `match move`, so they consume it; for a non-resource `T` (the common
 case) that costs nothing extra, since a non-resource `move` is just a copy
 and the original binding stays usable. For a resource `T`, the payload not
@@ -427,7 +433,8 @@ returned (a matched `Some` for `is_some`/`is_none`, `is_some_and`'s and
 `is_none_or`'s payload once `predicate` has inspected it, the unused side of
 `unwrap_or`, `unwrap_or_else`'s payload once `f`'s call returns it or is
 dropped inside `f`, `map`'s/`and_then`'s payload once `f` has consumed and
-returned from it, `and`'s discarded `Some` payload or its unused `other`
+returned from it, `map_or`'s unused `default` when `value` is `Some` or its
+payload once `f` has consumed it, `and`'s discarded `Some` payload or its unused `other`
 when `value` is `None`, `zip`'s unused `other`/`value` payload on whichever
 side is `None` (both, if both are), `xor`'s both-`Some` payloads or its
 unused `None`-side argument, `filter`'s payload when `predicate` is
@@ -556,7 +563,7 @@ randomness, use `std.crypto` instead.
 ## `std.result`
 
 Defines the `Result<Value, Error>` enum (`Ok(Value)` / `Err(Error)`) used
-for fallible operations, plus fourteen helpers mirroring `std.option`'s:
+for fallible operations, plus fifteen helpers mirroring `std.option`'s:
 `is_ok(value)` / `is_err(value)` (bool predicates),
 `is_ok_and(value, predicate)` (a non-consuming-of-the-payload predicate
 check, mirroring `std.option.is_some_and`: applies a plain top-level
@@ -576,7 +583,13 @@ payload, mirroring Rust's `Result::unwrap_or_else`, so it can turn the
 error itself into a fallback value), `map(value, f)` (applies a plain
 top-level function `f: fn(Value) -> Mapped` to an `Ok` payload and rewraps
 the result as `Result<Mapped, Error>.Ok(...)`, or passes the `Err` payload
-through unchanged without calling `f`), `and_then(value, f)` (the
+through unchanged without calling `f`), `map_or(value, default, f)`
+(combines `map` and `unwrap_or` into one call, mirroring
+`std.option.map_or`: applies `f: fn(Value) -> Mapped` to an `Ok` payload
+and returns its result directly with no `Result`-wrapping, or returns
+`default` if `value` is `Err`, never calling `f` — the `Err` payload is
+dropped automatically; `default` is eager, built whether or not it's
+used), `and_then(value, f)` (the
 "flat-map" counterpart to `map`: applies `f: fn(Value) -> Result<Mapped,
 Error>` to an `Ok` payload and returns its result directly with no extra
 `Ok`-wrapping, for chaining a function that can itself fail, or passes the
@@ -603,10 +616,12 @@ without calling `f`), and `ok(value)` (converts to `std.option.Option`: an
 `Ok` payload becomes `Some`, an `Err` payload is dropped and the result is
 `None` — the inverse of `std.option.ok_or`), and `err(value)` (the
 error-side counterpart to `ok`: an `Err` payload becomes `Some(error)`, an
-`Ok` payload is dropped and the result is `None`). All fourteen consume
+`Ok` payload is dropped and the result is `None`). All fifteen consume
 `value` via `match move`, since Mort enums expose no tag-only inspection
 without a match; for a resource `Value`/`Error`, the payload not returned
-is dropped automatically — except `unwrap_or_else`'s `Err` payload and
+is dropped automatically (`map_or`'s unused `default` when `value` is
+`Ok`, or its `Ok` payload once `f` has consumed it, included) — except
+`unwrap_or_else`'s `Err` payload and
 `or_else`'s `Err` payload, which are instead moved into `f` and are `f`'s
 responsibility to consume or drop. `is_ok_and` and `is_err_and` are the
 exceptions to "consuming the payload itself": like `std.option.is_some_and`,
@@ -614,7 +629,7 @@ their `predicate` takes a *reference* (`*Value`/`*Error`), not the payload
 by value, so it only inspects before the payload drops rather than
 transforming it.
 
-A fifteenth helper, `replace(value: *Result<Value, Error>, new_value:
+A sixteenth helper, `replace(value: *Result<Value, Error>, new_value:
 Result<Value, Error>) -> Result<Value, Error>`, reads and writes through a
 pointer instead: it moves `new_value` into `*value` and returns whatever
 was there before, so it works on a `Result` stored in a struct field or a
