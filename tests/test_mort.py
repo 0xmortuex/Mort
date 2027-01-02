@@ -5338,6 +5338,87 @@ fn main() -> i64 {
 
 
 @needs_cc
+def test_std_algorithm_and_vec_last_index_of_find_the_rightmost_match():
+    program = r'''import std.algorithm;
+import std.vec;
+
+fn main() -> i64 {
+    let ok: i64 = 0;
+
+    // algorithm.last_index_of: multiple matches -> rightmost index.
+    let values: [i64; 5] = [3, 7, 3, 9, 3];
+    let view: []const i64 = slice(&values[0] as *const i64, 5);
+    match algorithm.last_index_of(view, 3) {
+        Option<u64>.Some(index) => { if index == 4 { ok += 1; } },
+        Option<u64>.None => {},
+    }
+
+    // No match -> None.
+    match algorithm.last_index_of(view, 100) {
+        Option<u64>.Some(index) => {},
+        Option<u64>.None => { ok += 1; },
+    }
+
+    // A single match returns that one index.
+    let single_values: [i64; 3] = [1, 2, 3];
+    let single_view: []const i64 = slice(&single_values[0] as *const i64, 3);
+    match algorithm.last_index_of(single_view, 2) {
+        Option<u64>.Some(index) => { if index == 1 { ok += 1; } },
+        Option<u64>.None => {},
+    }
+
+    // Empty slice -> None.
+    let empty_view: []const i64 = slice(&single_values[0] as *const i64, 0);
+    match algorithm.last_index_of(empty_view, 1) {
+        Option<u64>.Some(index) => {},
+        Option<u64>.None => { ok += 1; },
+    }
+
+    // vec.last_index_of wraps algorithm.last_index_of the same way.
+    let vector: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&vector);
+    vec.push(&vector, 3);
+    vec.push(&vector, 7);
+    vec.push(&vector, 3);
+    vec.push(&vector, 9);
+    vec.push(&vector, 3);
+    match vec.last_index_of(&vector, 3) {
+        Option<u64>.Some(index) => { if index == 4 { ok += 1; } },
+        Option<u64>.None => {},
+    }
+    match vec.last_index_of(&vector, 999) {
+        Option<u64>.Some(index) => {},
+        Option<u64>.None => { ok += 1; },
+    }
+
+    let empty_vector: Vec<i64> = vec.new<i64>();
+    defer vec.destroy(&empty_vector);
+    match vec.last_index_of(&empty_vector, 0) {
+        Option<u64>.Some(index) => {},
+        Option<u64>.None => { ok += 1; },
+    }
+
+    print(ok);
+    if ok == 7 { return 0; }
+    return 100 + ok;
+}
+'''
+    with tempfile.TemporaryDirectory() as d:
+        source = os.path.join(d, "lastindexof.mx")
+        with open(source, "w", encoding="utf-8") as fh:
+            fh.write(program)
+        exe = os.path.join(d, "lastindexof.exe" if os.name == "nt" else "lastindexof")
+        result = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "mortc.py"), source,
+             "--run", "-o", exe],
+            capture_output=True,
+            text=True,
+            check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "7"
+
+
+@needs_cc
 def test_std_vec_any_and_all_check_a_predicate_over_the_elements():
     program = r'''import std.vec;
 

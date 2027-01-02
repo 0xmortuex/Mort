@@ -53,7 +53,10 @@ Generic slice helpers with no caller-supplied comparator: `reverse<T>(values: []
 reverses in place, `sort<T>(values: []T)` is an in-place insertion sort
 requiring `T` to support `<`, and `index_of<T>` / `contains<T>` do a linear
 scan over `[]const T` for a needle, returning `Option<u64>` and `bool`
-respectively. `min<T>(values: []const T) -> Option<T>` / `max<T>(values: []const T)
+respectively. `last_index_of<T>(values: []const T, needle: T) -> Option<u64>`
+is the reverse-scanning counterpart to `index_of` — the same linear scan but
+starting from the end, so a needle with multiple matches returns the
+rightmost index instead of the leftmost one. `min<T>(values: []const T) -> Option<T>` / `max<T>(values: []const T)
 -> Option<T>` scan a slice by `<` / `>` for its smallest/largest element,
 `None` for an empty slice — the slice-level counterpart to `std.math.min`/`max`,
 which only compare two values. For element types without a built-in `<` (or
@@ -880,7 +883,11 @@ and is resource-safe for the same reason `swap`/`reverse` are (`None` and
 unchanged for an out-of-bounds `index`); `index_of(vec, item)`
 scans in order and returns the index of the first element equal to `item`
 as `Option<u64>` (`None` if none match), reading elements via the same
-aliasing copy as `get`; `contains(vec, item)` is a thin wrapper over
+aliasing copy as `get`; `last_index_of(vec, item)` is the reverse-scanning
+counterpart to `index_of` — a thin wrapper over
+`std.algorithm.last_index_of` run over `as_const_slice(vec)`, returning the
+index of the *last* element equal to `item` instead of the first;
+`contains(vec, item)` is a thin wrapper over
 `index_of`; `any(vec, predicate)` / `all(vec, predicate)` are thin wrappers
 over `std.algorithm.any`/`all` run over `as_const_slice(vec)` ("does any/do
 all elements satisfy `predicate`", with the same vacuous-truth convention on

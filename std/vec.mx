@@ -150,6 +150,14 @@ pub fn index_of<T>(value: *Vec<T>, item: T) -> Option<u64> {
     return Option<u64>.None;
 }
 
+// Returns the index of the last element equal to `item` (in order), or
+// None if no element matches — the reverse-scanning counterpart to
+// index_of. A thin wrapper over
+// algorithm.last_index_of(as_const_slice(value), item).
+pub fn last_index_of<T>(value: *Vec<T>, item: T) -> Option<u64> {
+    return algorithm.last_index_of(as_const_slice(value), item);
+}
+
 // Returns the first element, or None if the Vec is empty. A thin wrapper
 // over get(value, 0) — see the resource caveats note for Vec.get.
 pub fn first<T>(value: *Vec<T>) -> Option<T> {

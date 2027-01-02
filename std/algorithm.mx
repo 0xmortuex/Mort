@@ -94,6 +94,21 @@ pub fn index_of<T>(values: []const T, needle: T) -> Option<u64> {
     return Option<u64>.None;
 }
 
+// Returns the index of the last element equal to `needle` (in order), or
+// None if no element matches — the reverse-scanning counterpart to
+// index_of, for when a slice may contain multiple matches and the caller
+// wants the rightmost one.
+pub fn last_index_of<T>(values: []const T, needle: T) -> Option<u64> {
+    let index: u64 = values.len;
+    while index > 0 {
+        index -= 1;
+        if values[index] == needle {
+            return Option<u64>.Some(index);
+        }
+    }
+    return Option<u64>.None;
+}
+
 pub fn contains<T>(values: []const T, needle: T) -> bool {
     for index: u64 in 0..values.len {
         if values[index] == needle {
